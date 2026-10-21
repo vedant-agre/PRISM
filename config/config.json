@@ -1,0 +1,105 @@
+{
+      "modes": [
+        {
+          "color": "#7B61FF",
+          "description": "Coding resources & practice",
+          "icon": "🧠",
+          "id": "dsa_practice",
+          "name": "DSA Practice",
+          "tasks": [
+            {
+              "name": "Striver A2Z Playlist",
+              "target": "https://www.youtube.com/playlist?list=PLgUwDviBIf0oF6QL8m22w1hIDC1vJ_st8",
+              "type": "link"
+            },
+            {
+              "name": "Programming Folder",
+              "target": "C:\\VIT\\SEM3\\CP\\OOPS",
+              "type": "folder"
+            },
+            {
+              "name": "VS Code",
+              "target": "code",
+              "type": "app"
+            },
+            {
+              "name": "Chats",
+              "target": "https://gemini.google.com",
+              "type": "link"
+            },
+            {
+              "name": "A TO Z Sheet",
+              "target": "https://takeuforward.org/strivers-a2z-dsa-course",
+              "type": "link"
+            }
+          ]
+        },
+        {
+          "color": "#4DD0E1",
+          "description": "Python Programming",
+          "icon": "🔧",
+          "id": "python",
+          "name": "Python",
+          "tasks": [
+            {
+              "name": "Python Folder",
+              "target": "C:\\Users",
+              "type": "folder"
+            },
+            {
+              "name": "VS Code",
+              "target": "code",
+              "type": "app"
+            },
+            {
+              "name": "Roadmap",
+              "target": "https://roadmap.sh/python",
+              "type": "link"
+            }
+          ]
+        },
+        {
+          "color": "#9FA8DA",
+          "description": "Video editing workspace",
+          "icon": "📌",
+          "id": "video_editing",
+          "name": "VIDEO EDITING",
+          "tasks": [
+            {
+              "name": "DaVinci Resolve",
+              "target": "Resolve.exe",
+              "type": "app"
+            },
+            {
+              "name": "Projects Folder",
+              "target": "C:\\Users",
+              "type": "folder"
+            },
+            {
+              "name": "Motion Bro",
+              "target": "https://motionbro.net",
+              "type": "link"
+            }
+          ]
+        },
+        {
+          "color": "#9F7AEA",
+          "description": "",
+          "icon": "📌",
+          "id": "trial",
+          "name": "Trial",
+          "tasks": [
+            {
+              "name": "Folder Opening",
+              "target": "\"C:\\Code\\AIDS\"",
+              "type": "folder"
+            }
+          ]
+        }
+      ],
+      "settings": {
+        "minimize_on_launch": true,
+        "startup": false,
+        "username": "Vedant"
+      }
+    }
