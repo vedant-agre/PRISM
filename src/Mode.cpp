@@ -29,7 +29,7 @@ Mode::Mode(const Mode& other)
     totalModesCount++;
     for (const auto& t : other.tasks) {
         if (t) {
-            this->tasks.push_back(Task::create(t->getTypeString(), t->getName(), t->getTarget()));
+            this->tasks.push_back(t->clone());
         }
     }
 }
@@ -45,7 +45,7 @@ Mode& Mode::operator=(const Mode& other) {
         this->tasks.clear();
         for (const auto& t : other.tasks) {
             if (t) {
-                this->tasks.push_back(Task::create(t->getTypeString(), t->getName(), t->getTarget()));
+                this->tasks.push_back(t->clone());
             }
         }
     }
@@ -173,7 +173,8 @@ Mode Mode::fromJson(const JsonValue& j) {
             std::string type = taskJson["type"].asString("link");
             std::string name = taskJson["name"].asString();
             std::string target = taskJson["target"].asString();
-            mode += Task::create(type, name, target);
+            std::string args = taskJson["args"].asString("");
+            mode += Task::create(type, name, target, args);
         }
     }
     return mode;

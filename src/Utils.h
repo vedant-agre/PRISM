@@ -65,23 +65,21 @@ namespace Utils {
         return out;
     }
 
-    // Dynamic greeting based on current local time
-    inline std::string getGreeting(const std::string& username) {
+    // Dynamic greeting based on current local time (clean, professional)
+    inline std::string getGreeting(const std::string& = "") {
         time_t now = time(nullptr);
         tm* localTime = localtime(&now);
         int hour = localTime ? localTime->tm_hour : 9;
 
-        std::string salute;
         if (hour >= 5 && hour < 12) {
-            salute = "Good Morning \u2600\uFE0F"; // ☀️
+            return "Good morning.";
         } else if (hour >= 12 && hour < 17) {
-            salute = "Good Afternoon \U0001F324\uFE0F"; // 🌤️
+            return "Good afternoon.";
         } else if (hour >= 17 && hour < 22) {
-            salute = "Good Evening \U0001F319"; // 🌙
+            return "Good evening.";
         } else {
-            salute = "Good Night \U0001F31F"; // 🌟
+            return "Good night.";
         }
-        return salute + ", " + username + ".";
     }
 
     // Windows Desktop Shortcut Creation Helper
@@ -90,15 +88,15 @@ namespace Utils {
         if (GetEnvironmentVariableA("USERPROFILE", desktopPath, MAX_PATH) == 0) {
             return false;
         }
-        std::string lnkPath = std::string(desktopPath) + "\\Desktop\\" + shortcutName + ".url";
-        std::ofstream lnk(lnkPath.c_str());
-        if (!lnk.is_open()) return false;
-        lnk << "[InternetShortcut]\n";
-        lnk << "URL=http://localhost:8080\n";
-        lnk << "IconIndex=0\n";
-        lnk << "IconFile=" << targetExe << "\n";
-        lnk.close();
-        return true;
+        std::string lnkPath = std::string(desktopPath) + "\\Desktop\\" + shortcutName + ".lnk";
+        std::string workDir = targetExe;
+        size_t lastSlash = workDir.find_last_of("\\/");
+        if (lastSlash != std::string::npos) {
+            workDir = workDir.substr(0, lastSlash);
+        }
+        std::string psCmd = "powershell -NoProfile -ExecutionPolicy Bypass -Command \"$ws = New-Object -ComObject WScript.Shell; $s = $ws.CreateShortcut('" + lnkPath + "'); $s.TargetPath = '" + targetExe + "'; $s.WorkingDirectory = '" + workDir + "'; $s.Save()\"";
+        int res = system(psCmd.c_str());
+        return (res == 0);
     }
 
     // Windows Startup Registry Helper
@@ -109,9 +107,13 @@ namespace Utils {
             return false;
         }
         if (enable) {
+            std::string quotedPath = exePath;
+            if (quotedPath.empty() || quotedPath.front() != '"') {
+                quotedPath = "\"" + quotedPath + "\"";
+            }
             RegSetValueExA(hKey, "PRISM_TaskOpener", 0, REG_SZ, 
-                           reinterpret_cast<const BYTE*>(exePath.c_str()), 
-                           static_cast<DWORD>(exePath.length() + 1));
+                           reinterpret_cast<const BYTE*>(quotedPath.c_str()), 
+                           static_cast<DWORD>(quotedPath.length() + 1));
         } else {
             RegDeleteValueA(hKey, "PRISM_TaskOpener");
         }
@@ -119,32 +121,126 @@ namespace Utils {
         return true;
     }
 
-    // Launch URL as a Standalone Desktop Application Window (No URL bar, no tabs)
-    inline void launchAppWindow(const std::string& url) {
-        std::vector<std::string> browserCandidates = {
-            "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
-            "C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe",
-            "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
-            "C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe"
+    inline bool isStartupRegistryEnabled() {
+        HKEY hKey;
+        const char* regSubkey = "Software\\Microsoft\\Windows\\CurrentVersion\\Run";
+        if (RegOpenKeyExA(HKEY_CURRENT_USER, regSubkey, 0, KEY_READ, &hKey) != 0) {
+            return false;
+        }
+        char valBuf[MAX_PATH * 2];
+        DWORD valSize = sizeof(valBuf);
+        DWORD valType = 0;
+        LONG res = RegQueryValueExA(hKey, "PRISM_TaskOpener", NULL, &valType, reinterpret_cast<LPBYTE>(valBuf), &valSize);
+        RegCloseKey(hKey);
+        return (res == ERROR_SUCCESS);
+    }
+
+    inline bool testStartupLaunch() {
+        HKEY hKey;
+        const char* regSubkey = "Software\\Microsoft\\Windows\\CurrentVersion\\Run";
+        if (RegOpenKeyExA(HKEY_CURRENT_USER, regSubkey, 0, KEY_READ, &hKey) != 0) {
+            return false;
+        }
+        char valBuf[MAX_PATH * 2];
+        DWORD valSize = sizeof(valBuf);
+        DWORD valType = 0;
+        LONG res = RegQueryValueExA(hKey, "PRISM_TaskOpener", NULL, &valType, reinterpret_cast<LPBYTE>(valBuf), &valSize);
+        RegCloseKey(hKey);
+        if (res != ERROR_SUCCESS) return false;
+
+        std::string rawCmd = valBuf;
+        std::string cleanPath = rawCmd;
+        if (cleanPath.size() >= 2 && cleanPath.front() == '"' && cleanPath.back() == '"') {
+            cleanPath = cleanPath.substr(1, cleanPath.size() - 2);
+        }
+
+        HINSTANCE hInst = ShellExecuteA(NULL, "open", cleanPath.c_str(), NULL, NULL, SW_SHOWNORMAL);
+        return ((INT_PTR)hInst > 32);
+    }
+
+
+
+    // ========================================================================
+    // Application Helper: Detect installed and standard Windows software
+    // ========================================================================
+    struct AppInfo {
+        std::string displayName;
+        std::string target; // Executable name or command
+    };
+
+    inline std::vector<AppInfo> getInstalledApps() {
+        std::vector<AppInfo> apps = {
+            { "Visual Studio Code", "code" },
+            { "Google Chrome", "chrome.exe" },
+            { "Brave Browser", "brave.exe" },
+            { "Microsoft Edge", "msedge.exe" },
+            { "Notepad", "notepad.exe" },
+            { "Calculator", "calc.exe" },
+            { "File Explorer", "explorer.exe" },
+            { "Windows Terminal", "wt.exe" },
+            { "PowerShell", "powershell.exe" },
+            { "Command Prompt", "cmd.exe" },
+            { "PotPlayer", "PotPlayerMini64.exe" },
+            { "Microsoft Word", "WINWORD.EXE" },
+            { "Microsoft Excel", "EXCEL.EXE" },
+            { "Microsoft PowerPoint", "POWERPNT.EXE" },
+            { "Microsoft OneNote", "ONENOTE.EXE" },
+            { "Paint", "mspaint.exe" },
+            { "Snipping Tool", "SnippingTool.exe" },
+            { "Spotify", "spotify.exe" },
+            { "Discord", "Discord.exe" },
+            { "WinRAR", "WinRAR.exe" }
         };
 
-        std::string selectedBrowser = "";
-        for (const auto& path : browserCandidates) {
-            DWORD attr = GetFileAttributesA(path.c_str());
-            if (attr != INVALID_FILE_ATTRIBUTES && !(attr & FILE_ATTRIBUTE_DIRECTORY)) {
-                selectedBrowser = path;
-                break;
+        // Scan Registry App Paths (HKLM and HKCU) for other installed applications
+        HKEY roots[] = { HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE };
+        for (int r = 0; r < 2; ++r) {
+            HKEY hKey;
+            if (RegOpenKeyExA(roots[r], "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\App Paths", 0, KEY_READ, &hKey) == ERROR_SUCCESS) {
+                char subkeyName[256];
+                DWORD index = 0;
+                DWORD nameLen = sizeof(subkeyName);
+                while (RegEnumKeyExA(hKey, index++, subkeyName, &nameLen, NULL, NULL, NULL, NULL) == ERROR_SUCCESS) {
+                    std::string exeName = subkeyName;
+                    nameLen = sizeof(subkeyName);
+
+                    // Skip internal DLLs or unneeded helpers
+                    std::string lowerExe = exeName;
+                    for (char& c : lowerExe) c = std::tolower(c);
+                    if (lowerExe.find(".dll") != std::string::npos || lowerExe.find("setup") != std::string::npos ||
+                        lowerExe.find("install") != std::string::npos || lowerExe.find("helper") != std::string::npos ||
+                        lowerExe.find("diag") != std::string::npos) {
+                        continue;
+                    }
+
+                    // Check if already in apps list
+                    bool exists = false;
+                    for (const auto& a : apps) {
+                        std::string targetLow = a.target;
+                        for (char& c : targetLow) c = std::tolower(c);
+                        if (targetLow == lowerExe || lowerExe.find(targetLow) != std::string::npos) {
+                            exists = true;
+                            break;
+                        }
+                    }
+
+                    if (!exists) {
+                        std::string friendly = exeName;
+                        size_t dotPos = friendly.find_last_of('.');
+                        if (dotPos != std::string::npos) {
+                            friendly = friendly.substr(0, dotPos);
+                        }
+                        if (!friendly.empty()) {
+                            friendly[0] = std::toupper(friendly[0]);
+                        }
+                        apps.push_back({ friendly, exeName });
+                    }
+                }
+                RegCloseKey(hKey);
             }
         }
 
-        if (!selectedBrowser.empty()) {
-            // App mode flags: opens as a dedicated window without browser chrome
-            std::string params = "--app=\"" + url + "\" --window-size=1200,800";
-            ShellExecuteA(NULL, "open", selectedBrowser.c_str(), params.c_str(), NULL, SW_SHOWNORMAL);
-        } else {
-            // Fallback to default browser
-            ShellExecuteA(NULL, "open", url.c_str(), NULL, NULL, SW_SHOWNORMAL);
-        }
+        return apps;
     }
 
 } // namespace Utils

@@ -40,8 +40,8 @@ void TaskRunner::runMode(const Mode& mode) {
         try {
             runTask(*tasks[i]);
             successCount++;
-            // Small pause between launches for UI stability
-            Sleep(250);
+            // Minimal pause between launches
+            Sleep(50);
         } catch (const TaskExecutionException& e) {
             std::cerr << "  -> Skipping problematic task [" << i << "]: " 
                       << e.what() << std::endl;

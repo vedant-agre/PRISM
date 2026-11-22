@@ -32,6 +32,8 @@ public:
     // Pure virtual function enforcing polymorphic behavior in derived classes
     virtual void execute() const = 0;
     virtual std::string getTypeString() const = 0;
+    virtual std::string getArgs() const { return ""; }
+    virtual std::unique_ptr<Task> clone() const = 0;
 
     // Const member functions utilizing the "this" pointer
     const std::string& getName() const { return this->name; }
@@ -44,7 +46,8 @@ public:
     // Static Factory Method for polymorphic object instantiation
     static std::unique_ptr<Task> create(const std::string& typeStr, 
                                         const std::string& name, 
-                                        const std::string& target);
+                                        const std::string& target,
+                                        const std::string& args = "");
 
     // Friend Function: Stream insertion operator for polymorphic output
     friend std::ostream& operator<<(std::ostream& os, const Task& task);
@@ -58,6 +61,9 @@ public:
     LinkTask(const std::string& name, const std::string& target);
     void execute() const override;
     std::string getTypeString() const override { return "link"; }
+    std::unique_ptr<Task> clone() const override {
+        return std::make_unique<LinkTask>(this->name, this->target);
+    }
 };
 
 // ============================================================================
@@ -68,16 +74,27 @@ public:
     FolderTask(const std::string& name, const std::string& target);
     void execute() const override;
     std::string getTypeString() const override { return "folder"; }
+    std::unique_ptr<Task> clone() const override {
+        return std::make_unique<FolderTask>(this->name, this->target);
+    }
 };
 
 // ============================================================================
-// Derived Class: AppTask (Launches Windows applications)
+// Derived Class: AppTask (Launches Windows applications with optional directory/args)
 // ============================================================================
 class AppTask : public Task {
+private:
+    std::string args; // Optional folder/directory or command line arguments (e.g. "C:\VIT\SEM3\DSA")
+
 public:
-    AppTask(const std::string& name, const std::string& target);
+    AppTask(const std::string& name, const std::string& target, const std::string& args = "");
     void execute() const override;
     std::string getTypeString() const override { return "app"; }
+    std::string getArgs() const override { return this->args; }
+    JsonValue toJson() const override;
+    std::unique_ptr<Task> clone() const override {
+        return std::make_unique<AppTask>(this->name, this->target, this->args);
+    }
 };
 
 // ============================================================================
@@ -88,6 +105,9 @@ public:
     ScriptTask(const std::string& name, const std::string& target);
     void execute() const override;
     std::string getTypeString() const override { return "script"; }
+    std::unique_ptr<Task> clone() const override {
+        return std::make_unique<ScriptTask>(this->name, this->target);
+    }
 };
 
 #endif // TASK_H

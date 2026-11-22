@@ -1,105 +1,43 @@
 {
       "modes": [
         {
-          "color": "#7B61FF",
-          "description": "Coding resources & practice",
-          "icon": "🧠",
-          "id": "dsa_practice",
-          "name": "DSA Practice",
+          "color": "#3B82F6",
+          "description": "Data Structures & Algorithms workspace",
+          "icon": "",
+          "id": "dsa",
+          "name": "DSA Mode",
           "tasks": [
             {
-              "name": "Striver A2Z Playlist",
-              "target": "https://www.youtube.com/playlist?list=PLgUwDviBIf0oF6QL8m22w1hIDC1vJ_st8",
+              "name": "LeetCode",
+              "target": "https://leetcode.com/problemset/",
               "type": "link"
             },
             {
-              "name": "Programming Folder",
-              "target": "C:\\VIT\\SEM3\\CP\\OOPS",
-              "type": "folder"
-            },
-            {
+              "args": "C:\\VIT\\SEM3\\CP\\OOPS",
               "name": "VS Code",
               "target": "code",
               "type": "app"
-            },
-            {
-              "name": "Chats",
-              "target": "https://gemini.google.com",
-              "type": "link"
-            },
-            {
-              "name": "A TO Z Sheet",
-              "target": "https://takeuforward.org/strivers-a2z-dsa-course",
-              "type": "link"
             }
           ]
         },
         {
-          "color": "#4DD0E1",
-          "description": "Python Programming",
-          "icon": "🔧",
-          "id": "python",
-          "name": "Python",
+          "color": "#F59E0B",
+          "description": "Quick checking mode",
+          "icon": "",
+          "id": "checking",
+          "name": "Checking",
           "tasks": [
             {
-              "name": "Python Folder",
-              "target": "C:\\Users",
-              "type": "folder"
-            },
-            {
-              "name": "VS Code",
-              "target": "code",
+              "name": "Spotify",
+              "target": "spotify.exe",
               "type": "app"
-            },
-            {
-              "name": "Roadmap",
-              "target": "https://roadmap.sh/python",
-              "type": "link"
-            }
-          ]
-        },
-        {
-          "color": "#9FA8DA",
-          "description": "Video editing workspace",
-          "icon": "📌",
-          "id": "video_editing",
-          "name": "VIDEO EDITING",
-          "tasks": [
-            {
-              "name": "DaVinci Resolve",
-              "target": "Resolve.exe",
-              "type": "app"
-            },
-            {
-              "name": "Projects Folder",
-              "target": "C:\\Users",
-              "type": "folder"
-            },
-            {
-              "name": "Motion Bro",
-              "target": "https://motionbro.net",
-              "type": "link"
-            }
-          ]
-        },
-        {
-          "color": "#9F7AEA",
-          "description": "",
-          "icon": "📌",
-          "id": "trial",
-          "name": "Trial",
-          "tasks": [
-            {
-              "name": "Folder Opening",
-              "target": "\"C:\\Code\\AIDS\"",
-              "type": "folder"
             }
           ]
         }
       ],
       "settings": {
-        "minimize_on_launch": true,
-        "startup": false,
+        "minimize_on_launch": false,
+        "startup": true,
         "username": "Vedant"
       }
     }

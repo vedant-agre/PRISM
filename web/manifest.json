@@ -1,9 +1,0 @@
-{
-  "name": "PRISM — Quick Task Opener",
-  "short_name": "PRISM",
-  "start_url": "/",
-  "display": "standalone",
-  "background_color": "#0b0c10",
-  "theme_color": "#7B61FF",
-  "description": "Customizable workspace and task launcher for developers and creators."
-}
