@@ -1,3 +1,14 @@
+// ============================================================================
+// FILE: Json.cpp
+// 1. PURPOSE:
+//    Implements recursive parsing and string serialization for JSON data structures,
+//    managing token scanning, string escaping, and error reporting.
+// 2. OOPS CONCEPTS DEMONSTRATED:
+//    - Unit 1: Overloaded Constructors, Encapsulation, Member Functions
+//    - Unit 3: Operator Overloading (operator[]), STL std::map and std::vector
+//    - Unit 4: Throwing Custom Exceptions (JsonParseException)
+// ============================================================================
+
 #include "Json.h"
 #include <cctype>
 #include <iomanip>

@@ -1,3 +1,14 @@
+// ============================================================================
+// FILE: Utils.h
+// 1. PURPOSE:
+//    Provides generic algorithms, type conversions, Windows Shell APIs,
+//    registry startup management, and desktop shortcut generation.
+// 2. OOPS CONCEPTS DEMONSTRATED:
+//    - Unit 1: Functions, Modular Programming, Structs
+//    - Unit 3: Function Templates (toString<T>, clampValue<T>, findFirst),
+//              Namespace Usage (namespace Utils), Scope Resolution Operator (::)
+// ============================================================================
+
 #ifndef UTILS_H
 #define UTILS_H
 

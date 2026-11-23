@@ -1,3 +1,14 @@
+// ============================================================================
+// FILE: AppWindow.h
+// 1. PURPOSE:
+//    Declares the AppWindow class encapsulating native Win32 window creation,
+//    hardware-accelerated DirectX 9 lifecycle, and the main rendering pump.
+// 2. OOPS CONCEPTS DEMONSTRATED:
+//    - Unit 1: Classes & Objects, Encapsulation (private handles & public interface),
+//              Constructors & Destructors (RAII management of DirectX devices),
+//              Static Member Function (WndProc callback for Win32 event dispatch)
+// ============================================================================
+
 #ifndef APPWINDOW_H
 #define APPWINDOW_H
 

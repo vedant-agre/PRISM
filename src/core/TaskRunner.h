@@ -1,3 +1,14 @@
+// ============================================================================
+// FILE: TaskRunner.h
+// 1. PURPOSE:
+//    Declares the batch execution coordinator and the custom exception class
+//    TaskExecutionException for resilient workspace launching.
+// 2. OOPS CONCEPTS DEMONSTRATED:
+//    - Unit 1: Static Member Variable & Static Member Functions
+//    - Unit 2: Polymorphic parameter passing (const Task&, const Mode&)
+//    - Unit 4: Custom Exception Hierarchy (TaskExecutionException : public std::runtime_error)
+// ============================================================================
+
 #ifndef TASKRUNNER_H
 #define TASKRUNNER_H
 

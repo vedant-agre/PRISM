@@ -1,3 +1,16 @@
+// ============================================================================
+// FILE: Task.h
+// 1. PURPOSE:
+//    Declares the polymorphic Task hierarchy (Task base, AppTask, UrlTask,
+//    DirectoryTask, VsCodeFolderTask) representing launchable actions in a mode.
+// 2. OOPS CONCEPTS DEMONSTRATED:
+//    - Unit 1: Scoped Enumerations (enum class), Classes & Objects, Data Members,
+//              Access Specifiers (protected/public), Constructors & Destructors
+//    - Unit 2: Abstract Base Class, Pure Virtual Functions (execute, clone),
+//              Virtual Destructor, Runtime Polymorphism (Dynamic Binding via vtable)
+//    - Unit 3: Prototype Design Pattern (clone), Friend Function (operator<<)
+// ============================================================================
+
 #ifndef TASK_H
 #define TASK_H
 

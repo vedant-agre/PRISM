@@ -1,3 +1,15 @@
+// ============================================================================
+// FILE: Json.h
+// 1. PURPOSE:
+//    Declares the JsonValue class representing nodes in a JSON abstract syntax tree (AST),
+//    supporting recursive serialization and deserialization without external libraries.
+// 2. OOPS CONCEPTS DEMONSTRATED:
+//    - Unit 1: Classes & Objects, Encapsulation, Function Overloading
+//    - Unit 3: Operator Overloading (operator[] for map and vector indexing),
+//              STL Containers (std::map for key-values, std::vector for arrays)
+//    - Unit 4: Custom Exception (JsonParseException : public std::runtime_error)
+// ============================================================================
+
 #ifndef JSON_H
 #define JSON_H
 

@@ -1,3 +1,13 @@
+// ============================================================================
+// FILE: AppWindow.cpp
+// 1. PURPOSE:
+//    Implements Win32 window registration, DirectX 9 device creation with boot-time
+//    retry loops, 60 FPS vertical sync rendering, and custom slate/dark theming.
+// 2. OOPS CONCEPTS DEMONSTRATED:
+//    - Unit 1: Classes & Objects, Constructor Initializer List, Destructor,
+//              RAII Resource Management, Static Member Function (WndProc)
+// ============================================================================
+
 #include "AppWindow.h"
 #include "../imgui/imgui.h"
 #include "../imgui/imgui_impl_win32.h"

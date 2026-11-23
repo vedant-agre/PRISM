@@ -1,3 +1,15 @@
+// ============================================================================
+// FILE: main.cpp
+// 1. PURPOSE:
+//    Main application entry point. Coordinates single-instance mutex verification,
+//    working directory stabilization, configuration loading, Windows startup
+//    synchronization, and launches the DirectX 9 desktop GUI window.
+// 2. OOPS CONCEPTS DEMONSTRATED:
+//    - Unit 1: Functions, Modular Programming, Object Instantiation & Lifecycles
+//    - Unit 4: Top-Level Exception Handling (try-catch, Exception Hierarchy,
+//              Stack Unwinding)
+// ============================================================================
+
 #include <iostream>
 #include <windows.h>
 #include <objbase.h>

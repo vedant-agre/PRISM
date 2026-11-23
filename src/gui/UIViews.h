@@ -1,3 +1,18 @@
+// ============================================================================
+// FILE: UIViews.h
+// 1. PURPOSE:
+//    Consolidates the pure C++ desktop UI component framework: defines the abstract
+//    UIComponent base class, derived view widgets (HeaderView, ModeCardView,
+//    SettingsModalView, EditModeModalView, ToastNotification), and UIManager.
+// 2. OOPS CONCEPTS DEMONSTRATED:
+//    - Unit 1: Classes & Objects, Encapsulation, "this" Pointer Method Chaining
+//    - Unit 2: Abstract Base Class (UIComponent), Pure Virtual Function (render),
+//              Runtime Polymorphism (dynamic dispatch across UI hierarchy),
+//              Virtual Destructor, Inheritance Types (Single & Hierarchical)
+//    - Unit 3: STL Vector of Polymorphic Pointers (std::vector<std::unique_ptr<UIComponent>>),
+//              Operator Overloading (operator<< for component identification)
+// ============================================================================
+
 #ifndef UIVIEWS_H
 #define UIVIEWS_H
 

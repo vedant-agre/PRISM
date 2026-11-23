@@ -1,3 +1,14 @@
+// ============================================================================
+// FILE: ConfigLoader.h
+// 1. PURPOSE:
+//    Declares the file persistence manager ConfigLoader and the custom exception
+//    ConfigFileException for reading and writing config.json.
+// 2. OOPS CONCEPTS DEMONSTRATED:
+//    - Unit 1: Classes & Objects, Encapsulation, Const Correctness
+//    - Unit 4: File Handling Classes (std::ifstream, std::ofstream),
+//              Custom Exception Class (ConfigFileException : public std::runtime_error)
+// ============================================================================
+
 #ifndef CONFIGLOADER_H
 #define CONFIGLOADER_H
 

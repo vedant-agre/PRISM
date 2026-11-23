@@ -1,3 +1,15 @@
+// ============================================================================
+// FILE: ConfigLoader.cpp
+// 1. PURPOSE:
+//    Implements file I/O operations using C++ stream classes to read and persist
+//    user modes and application settings to disk in JSON format.
+// 2. OOPS CONCEPTS DEMONSTRATED:
+//    - Unit 1: Classes & Objects, Member Functions, "this" Pointer
+//    - Unit 4: File Input/Output Streams (std::ifstream, std::ofstream),
+//              Stream Buffers (rdbuf), Error State Verification (is_open(), fail()),
+//              Throwing Custom Exceptions (ConfigFileException), RAII Stream Cleanup
+// ============================================================================
+
 #include "ConfigLoader.h"
 #include <fstream>
 #include <sstream>

@@ -1,3 +1,15 @@
+// ============================================================================
+// FILE: Task.cpp
+// 1. PURPOSE:
+//    Implements execution logic for all derived Task types (Windows ShellExecute,
+//    CreateProcess for VS Code with targeted folder paths, system browser links).
+// 2. OOPS CONCEPTS DEMONSTRATED:
+//    - Unit 1: Member Initializer Lists, "this" Pointer Usage, Friend Functions
+//    - Unit 2: Base-Derived Constructor Chaining, Function Overriding (override),
+//              Runtime Polymorphism (execute, clone), Factory Method (createTaskFromJson)
+//    - Unit 3: Operator Overloading (operator<< for Task display)
+// ============================================================================
+
 #include "Task.h"
 #include <windows.h>
 #include <shellapi.h>

@@ -1,3 +1,16 @@
+// ============================================================================
+// FILE: Mode.h
+// 1. PURPOSE:
+//    Declares the Mode class, representing a user workspace mode (e.g. "DSA Mode",
+//    "Checking") that groups tasks, theme color, badge metadata, and launch counts.
+// 2. OOPS CONCEPTS DEMONSTRATED:
+//    - Unit 1: Classes & Objects, Encapsulation, Constructors (Default, Parameterized,
+//              Copy, Move), Destructor, Static Member Variable (totalModesCount),
+//              Static Member Function, Friend Class (ConfigLoader)
+//    - Unit 2: Deep Copying Polymorphic Pointers via clone()
+//    - Unit 3: Operator Overloading (+=, ==, []), Friend Function (operator<<)
+// ============================================================================
+
 #ifndef MODE_H
 #define MODE_H
 

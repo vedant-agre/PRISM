@@ -1,3 +1,17 @@
+// ============================================================================
+// FILE: Mode.cpp
+// 1. PURPOSE:
+//    Implements constructors, destructors, copy/move semantics, operator overloads,
+//    and task management methods for Mode instances.
+// 2. OOPS CONCEPTS DEMONSTRATED:
+//    - Unit 1: Static Member Variable & Function, Default/Parameterized Constructors,
+//              Copy Constructor, Move Constructor (noexcept), Destructor,
+//              "this" Pointer (disambiguation and fluent method chaining)
+//    - Unit 2: Deep-copy polymorphism via clone() in copy constructor & assignment
+//    - Unit 3: Operator Overloading (+= for task addition, == for identity equality,
+//              [] for indexed task lookup, << for stream insertion)
+// ============================================================================
+
 #include "Mode.h"
 #include <stdexcept>
 

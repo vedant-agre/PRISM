@@ -1,3 +1,15 @@
+// ============================================================================
+// FILE: TaskRunner.cpp
+// 1. PURPOSE:
+//    Implements execution methods for tasks and modes, providing fault-isolated
+//    launching where a failure in one application does not break subsequent tasks.
+// 2. OOPS CONCESPTS DEMONSTRATED:
+//    - Unit 1: Static Member Initialization & Definition
+//    - Unit 2: Dynamic Binding (task.execute() calls derived implementations)
+//    - Unit 4: Exception Handling (try, catch, throw), Stack Unwinding,
+//              Exception Translation to TaskExecutionException
+// ============================================================================
+
 #include "TaskRunner.h"
 #include <windows.h>
 #include <iostream>
