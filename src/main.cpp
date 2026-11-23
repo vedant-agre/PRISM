@@ -1,26 +1,15 @@
 #include <iostream>
 #include <windows.h>
 #include <objbase.h>
-#include "ConfigLoader.h"
-#include "TaskRunner.h"
-#include "Utils.h"
-#include "gui/UIManager.h"
+#include "core/ConfigLoader.h"
+#include "core/TaskRunner.h"
+#include "core/Utils.h"
+#include "gui/UIViews.h"
 #include "gui/AppWindow.h"
 
-// ============================================================================
-// PRISM - C++ OOPS Quick Task Opener (Pure C++ Desktop GUI Edition)
-// Demonstrating 10 Core C++ Concepts:
-// 1. Fundamentals of C++
-// 2. Decision Making and Loops
-// 3. Functions and Modular Programming
-// 4. Classes and Objects
-// 5. OOP Concepts (Static members, this pointer, Friend functions)
-// 6. Operator Overloading (operator[], operator+=, operator<<, operator==)
-// 7. Inheritance and Polymorphism (Abstract Task & UIComponent hierarchies)
-// 8. Templates and STL (vector, map, findFirst, templates)
-// 9. Exception Handling (custom exception classes, try-catch)
-// 10. File Handling (std::ifstream, std::ofstream for config.json)
-// ============================================================================
+// [OOPS CONCEPT: Unit 1 - Functions & Modular Programming]
+// [OOPS CONCEPT: Unit 4 - Exception Handling (try-catch, Exception Hierarchy, Stack Unwinding)]
+// PRISM Entry Point: Coordinates configuration loading, mode initialization, and GUI loop.
 
 void printBanner() {
     std::cout << "=========================================================\n";
@@ -35,6 +24,18 @@ void printBanner() {
 }
 
 int main(int argc, char* argv[]) {
+    // Ensure single running instance (prevents duplicate windows if both registry and startup folder trigger on boot)
+    HANDLE hMutex = CreateMutexA(NULL, TRUE, "PRISM_TaskOpener_SingleInstance_Mutex");
+    if (GetLastError() == ERROR_ALREADY_EXISTS) {
+        HWND existingWnd = FindWindowA("PRISM_WindowClass", NULL);
+        if (existingWnd) {
+            ShowWindow(existingWnd, SW_RESTORE);
+            SetForegroundWindow(existingWnd);
+        }
+        CloseHandle(hMutex);
+        return 0;
+    }
+
     // Ensure working directory is always the executable's directory
     // (Crucial for Windows Startup launch from HKCU Run where working directory is System32)
     char selfPath[MAX_PATH];
@@ -115,16 +116,27 @@ int main(int argc, char* argv[]) {
         // Initialize UI Coordinator
         UIManager uiManager(configLoader);
 
+        // Auto-sync startup registration with Windows Registry & Startup folder if enabled
+        JsonValue settings = configLoader.getSettings();
+        if (settings["startup"].asBool(false)) {
+            char currentExe[MAX_PATH];
+            if (GetModuleFileNameA(NULL, currentExe, MAX_PATH) > 0) {
+                Utils::setStartupRegistry(true, currentExe);
+            }
+        }
+
         // Create and launch native Win32 DirectX 9 Desktop Window
         AppWindow appWindow(1150, 750, "PRISM - Quick Task Opener (Pure C++ Edition)", uiManager);
         appWindow.run();
 
     } catch (const std::exception& e) {
         std::cerr << "[Fatal Error] " << e.what() << std::endl;
+        CloseHandle(hMutex);
         CoUninitialize();
         return 1;
     }
 
+    CloseHandle(hMutex);
     CoUninitialize();
     return 0;
 }

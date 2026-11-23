@@ -8,7 +8,8 @@
 #include "Json.h"
 
 // ============================================================================
-// Exception Handling: Custom Exception for File and Configuration Errors
+// [OOPS CONCEPT: Unit 4 - Custom Exception Class: ConfigFileException]
+// Inherits from std::runtime_error to report file I/O and JSON parsing errors.
 // ============================================================================
 class ConfigFileException : public std::runtime_error {
 public:
@@ -17,25 +18,27 @@ public:
 };
 
 // ============================================================================
-// File Handling & Classes: ConfigLoader for file operations on config.json
+// [OOPS CONCEPT: Unit 4 - File Handling: ConfigLoader]
+// Manages reading and writing workspace modes and settings from config.json.
 // ============================================================================
 class ConfigLoader {
 private:
     std::string filePath;
     JsonValue cachedRoot;
 
+    // [OOPS CONCEPT: Unit 4 - Low-level File Streams]
     void readRawFile(std::string& outContent) const;
     void writeRawFile(const std::string& content) const;
 
 public:
     explicit ConfigLoader(const std::string& path);
 
-    // Load operations using std::ifstream
+    // [OOPS CONCEPT: Unit 4 - Stream Reading with std::ifstream]
     void load();
     std::vector<Mode> getModes() const;
     JsonValue getSettings() const;
 
-    // Save & Mutation operations using std::ofstream
+    // [OOPS CONCEPT: Unit 4 - Stream Writing with std::ofstream]
     void saveModesAndSettings(const std::vector<Mode>& modes, const JsonValue& settings);
     void addOrUpdateMode(const Mode& mode);
     bool deleteMode(const std::string& modeId);

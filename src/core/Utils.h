@@ -11,11 +11,18 @@
 #include <winreg.h>
 #include <winerror.h>
 
+// ============================================================================
+// [OOPS CONCEPT: Unit 3 - Namespace Usage and Scope Resolution]
+// Encapsulates utility functions and generic templates to avoid global collisions.
+// ============================================================================
 namespace Utils {
 
     // ========================================================================
-    // Templates: Generic algorithms and conversions
+    // [OOPS CONCEPT: Unit 3 - Function Templates]
+    // Generic conversions and algorithms working with any type T.
     // ========================================================================
+    
+    // [Function Template: Converts any printable type T to std::string]
     template<typename T>
     std::string toString(const T& value) {
         std::ostringstream ss;
@@ -23,11 +30,13 @@ namespace Utils {
         return ss.str();
     }
 
+    // [Function Template: Generic predicate search wrapping STL find_if]
     template<typename Container, typename Predicate>
     auto findFirst(const Container& c, Predicate pred) -> decltype(c.cbegin()) {
         return std::find_if(c.cbegin(), c.cend(), pred);
     }
 
+    // [Function Template: Clamps generic numerical values within a range]
     template<typename T>
     T clampValue(T value, T low, T high) {
         if (value < low) return low;
@@ -41,28 +50,6 @@ namespace Utils {
         if (first == std::string::npos) return "";
         size_t last = str.find_last_not_of(" \t\r\n");
         return str.substr(first, (last - first + 1));
-    }
-
-    inline std::string urlDecode(const std::string& in) {
-        std::string out;
-        out.reserve(in.size());
-        for (size_t i = 0; i < in.size(); ++i) {
-            if (in[i] == '%' && i + 2 < in.size()) {
-                int hexVal = 0;
-                std::istringstream hexStream(in.substr(i + 1, 2));
-                if (hexStream >> std::hex >> hexVal) {
-                    out += static_cast<char>(hexVal);
-                    i += 2;
-                } else {
-                    out += in[i];
-                }
-            } else if (in[i] == '+') {
-                out += ' ';
-            } else {
-                out += in[i];
-            }
-        }
-        return out;
     }
 
     // Dynamic greeting based on current local time (clean, professional)
@@ -99,75 +86,91 @@ namespace Utils {
         return (res == 0);
     }
 
-    // Windows Startup Registry Helper
+    // [OOPS CONCEPT: Unit 3 - Windows Startup Registry & Startup Folder Management]
     inline bool setStartupRegistry(bool enable, const std::string& exePath) {
+        // 1. Configure HKCU Run Registry Key
         HKEY hKey;
         const char* regSubkey = "Software\\Microsoft\\Windows\\CurrentVersion\\Run";
-        if (RegOpenKeyExA(HKEY_CURRENT_USER, regSubkey, 0, KEY_SET_VALUE, &hKey) != 0) { // 0 is ERROR_SUCCESS
-            return false;
-        }
-        if (enable) {
-            std::string quotedPath = exePath;
-            if (quotedPath.empty() || quotedPath.front() != '"') {
-                quotedPath = "\"" + quotedPath + "\"";
+        if (RegOpenKeyExA(HKEY_CURRENT_USER, regSubkey, 0, KEY_SET_VALUE, &hKey) == 0) {
+            if (enable) {
+                std::string quotedPath = exePath;
+                if (quotedPath.empty() || quotedPath.front() != '"') {
+                    quotedPath = "\"" + quotedPath + "\"";
+                }
+                // Register under PRISM_TaskOpener and PRISM to override any old entry
+                RegSetValueExA(hKey, "PRISM_TaskOpener", 0, REG_SZ, 
+                               reinterpret_cast<const BYTE*>(quotedPath.c_str()), 
+                               static_cast<DWORD>(quotedPath.length() + 1));
+                RegSetValueExA(hKey, "PRISM", 0, REG_SZ, 
+                               reinterpret_cast<const BYTE*>(quotedPath.c_str()), 
+                               static_cast<DWORD>(quotedPath.length() + 1));
+            } else {
+                RegDeleteValueA(hKey, "PRISM_TaskOpener");
+                RegDeleteValueA(hKey, "PRISM");
             }
-            RegSetValueExA(hKey, "PRISM_TaskOpener", 0, REG_SZ, 
-                           reinterpret_cast<const BYTE*>(quotedPath.c_str()), 
-                           static_cast<DWORD>(quotedPath.length() + 1));
-        } else {
-            RegDeleteValueA(hKey, "PRISM_TaskOpener");
+            RegCloseKey(hKey);
         }
-        RegCloseKey(hKey);
+
+        // 2. Configure Windows Startup Folder Shortcut (%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup\PRISM.lnk)
+        char appData[MAX_PATH];
+        if (GetEnvironmentVariableA("APPDATA", appData, MAX_PATH) > 0) {
+            std::string startupLnk = std::string(appData) + "\\Microsoft\\Windows\\Start Menu\\Programs\\Startup\\PRISM.lnk";
+            if (enable) {
+                std::string workDir = exePath;
+                size_t lastSlash = workDir.find_last_of("\\/");
+                if (lastSlash != std::string::npos) {
+                    workDir = workDir.substr(0, lastSlash);
+                }
+                std::string psCmd = "powershell -NoProfile -ExecutionPolicy Bypass -Command \"$ws = New-Object -ComObject WScript.Shell; $s = $ws.CreateShortcut('" + startupLnk + "'); $s.TargetPath = '" + exePath + "'; $s.WorkingDirectory = '" + workDir + "'; $s.Save()\"";
+                system(psCmd.c_str());
+            } else {
+                DeleteFileA(startupLnk.c_str());
+            }
+        }
         return true;
     }
 
     inline bool isStartupRegistryEnabled() {
+        // Check Windows Startup folder shortcut first
+        char appData[MAX_PATH];
+        if (GetEnvironmentVariableA("APPDATA", appData, MAX_PATH) > 0) {
+            std::string startupLnk = std::string(appData) + "\\Microsoft\\Windows\\Start Menu\\Programs\\Startup\\PRISM.lnk";
+            DWORD attr = GetFileAttributesA(startupLnk.c_str());
+            if (attr != INVALID_FILE_ATTRIBUTES && !(attr & FILE_ATTRIBUTE_DIRECTORY)) {
+                return true;
+            }
+        }
+
+        // Check Windows Registry Run key
         HKEY hKey;
         const char* regSubkey = "Software\\Microsoft\\Windows\\CurrentVersion\\Run";
-        if (RegOpenKeyExA(HKEY_CURRENT_USER, regSubkey, 0, KEY_READ, &hKey) != 0) {
-            return false;
+        if (RegOpenKeyExA(HKEY_CURRENT_USER, regSubkey, 0, KEY_READ, &hKey) == 0) {
+            char valBuf[MAX_PATH * 2];
+            DWORD valSize = sizeof(valBuf);
+            DWORD valType = 0;
+            LONG res = RegQueryValueExA(hKey, "PRISM_TaskOpener", NULL, &valType, reinterpret_cast<LPBYTE>(valBuf), &valSize);
+            RegCloseKey(hKey);
+            return (res == ERROR_SUCCESS);
         }
-        char valBuf[MAX_PATH * 2];
-        DWORD valSize = sizeof(valBuf);
-        DWORD valType = 0;
-        LONG res = RegQueryValueExA(hKey, "PRISM_TaskOpener", NULL, &valType, reinterpret_cast<LPBYTE>(valBuf), &valSize);
-        RegCloseKey(hKey);
-        return (res == ERROR_SUCCESS);
+        return false;
     }
 
     inline bool testStartupLaunch() {
-        HKEY hKey;
-        const char* regSubkey = "Software\\Microsoft\\Windows\\CurrentVersion\\Run";
-        if (RegOpenKeyExA(HKEY_CURRENT_USER, regSubkey, 0, KEY_READ, &hKey) != 0) {
-            return false;
+        char exePath[MAX_PATH];
+        if (GetModuleFileNameA(NULL, exePath, MAX_PATH) > 0) {
+            HINSTANCE hInst = ShellExecuteA(NULL, "open", exePath, NULL, NULL, SW_SHOWNORMAL);
+            return ((INT_PTR)hInst > 32);
         }
-        char valBuf[MAX_PATH * 2];
-        DWORD valSize = sizeof(valBuf);
-        DWORD valType = 0;
-        LONG res = RegQueryValueExA(hKey, "PRISM_TaskOpener", NULL, &valType, reinterpret_cast<LPBYTE>(valBuf), &valSize);
-        RegCloseKey(hKey);
-        if (res != ERROR_SUCCESS) return false;
-
-        std::string rawCmd = valBuf;
-        std::string cleanPath = rawCmd;
-        if (cleanPath.size() >= 2 && cleanPath.front() == '"' && cleanPath.back() == '"') {
-            cleanPath = cleanPath.substr(1, cleanPath.size() - 2);
-        }
-
-        HINSTANCE hInst = ShellExecuteA(NULL, "open", cleanPath.c_str(), NULL, NULL, SW_SHOWNORMAL);
-        return ((INT_PTR)hInst > 32);
+        return false;
     }
 
-
-
-    // ========================================================================
-    // Application Helper: Detect installed and standard Windows software
-    // ========================================================================
+    // Application Info structure
     struct AppInfo {
         std::string displayName;
         std::string target; // Executable name or command
     };
 
+    // Scans Registry and common locations for installed applications
     inline std::vector<AppInfo> getInstalledApps() {
         std::vector<AppInfo> apps = {
             { "Visual Studio Code", "code" },
@@ -192,7 +195,6 @@ namespace Utils {
             { "WinRAR", "WinRAR.exe" }
         };
 
-        // Scan Registry App Paths (HKLM and HKCU) for other installed applications
         HKEY roots[] = { HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE };
         for (int r = 0; r < 2; ++r) {
             HKEY hKey;
@@ -204,7 +206,6 @@ namespace Utils {
                     std::string exeName = subkeyName;
                     nameLen = sizeof(subkeyName);
 
-                    // Skip internal DLLs or unneeded helpers
                     std::string lowerExe = exeName;
                     for (char& c : lowerExe) c = std::tolower(c);
                     if (lowerExe.find(".dll") != std::string::npos || lowerExe.find("setup") != std::string::npos ||
@@ -213,7 +214,6 @@ namespace Utils {
                         continue;
                     }
 
-                    // Check if already in apps list
                     bool exists = false;
                     for (const auto& a : apps) {
                         std::string targetLow = a.target;

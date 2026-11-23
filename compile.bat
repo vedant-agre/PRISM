@@ -6,12 +6,11 @@ echo ========================================================
 g++ -std=c++14 -Wall -Wextra ^
     -I src/imgui ^
     src/main.cpp ^
-    src/Json.cpp ^
-    src/Task.cpp ^
-    src/Mode.cpp ^
-    src/TaskRunner.cpp ^
-    src/ConfigLoader.cpp ^
-    src/gui/UIManager.cpp ^
+    src/core/Json.cpp ^
+    src/core/Task.cpp ^
+    src/core/Mode.cpp ^
+    src/core/TaskRunner.cpp ^
+    src/core/ConfigLoader.cpp ^
     src/gui/AppWindow.cpp ^
     src/imgui/imgui.cpp ^
     src/imgui/imgui_draw.cpp ^

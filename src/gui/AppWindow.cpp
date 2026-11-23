@@ -17,9 +17,13 @@ LRESULT WINAPI AppWindow::WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lPa
     switch (msg) {
         case WM_SIZE:
             if (g_pCurrentWindow && g_pCurrentWindow->pd3dDevice != nullptr && wParam != SIZE_MINIMIZED) {
-                g_pCurrentWindow->d3dpp.BackBufferWidth = LOWORD(lParam);
-                g_pCurrentWindow->d3dpp.BackBufferHeight = HIWORD(lParam);
-                g_pCurrentWindow->resetDevice();
+                UINT newW = LOWORD(lParam);
+                UINT newH = HIWORD(lParam);
+                if (newW > 0 && newH > 0) {
+                    g_pCurrentWindow->d3dpp.BackBufferWidth = newW;
+                    g_pCurrentWindow->d3dpp.BackBufferHeight = newH;
+                    g_pCurrentWindow->resetDevice();
+                }
             }
             return 0;
         case WM_SYSCOMMAND:
@@ -34,7 +38,7 @@ LRESULT WINAPI AppWindow::WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lPa
 }
 
 AppWindow::AppWindow(int width, int height, const std::string& title, UIManager& manager)
-    : hwnd(nullptr), pD3D(nullptr), pd3dDevice(nullptr), uiManager(manager), running(false) {
+    : hwnd(nullptr), pD3D(nullptr), pd3dDevice(nullptr), uiManager(manager), running(false), isInitialized(false) {
     g_pCurrentWindow = this;
     ZeroMemory(&d3dpp, sizeof(d3dpp));
 
@@ -64,8 +68,9 @@ AppWindow::AppWindow(int width, int height, const std::string& title, UIManager&
         return;
     }
 
-    ShowWindow(this->hwnd, SW_SHOWDEFAULT);
+    ShowWindow(this->hwnd, SW_SHOWNORMAL);
     UpdateWindow(this->hwnd);
+    SetForegroundWindow(this->hwnd);
 
     // Setup ImGui Context
     IMGUI_CHECKVERSION();
@@ -78,6 +83,7 @@ AppWindow::AppWindow(int width, int height, const std::string& title, UIManager&
     // Initialize Backends
     ImGui_ImplWin32_Init(this->hwnd);
     ImGui_ImplDX9_Init(this->pd3dDevice);
+    this->isInitialized = true;
 }
 
 AppWindow::~AppWindow() {
@@ -101,26 +107,34 @@ void AppWindow::close() {
 }
 
 bool AppWindow::initDirectX() {
-    if ((this->pD3D = Direct3DCreate9(D3D_SDK_VERSION)) == nullptr)
-        return false;
-
-    ZeroMemory(&this->d3dpp, sizeof(this->d3dpp));
-    this->d3dpp.Windowed = TRUE;
-    this->d3dpp.SwapEffect = D3DSWAPEFFECT_DISCARD;
-    this->d3dpp.BackBufferFormat = D3DFMT_UNKNOWN;
-    this->d3dpp.EnableAutoDepthStencil = TRUE;
-    this->d3dpp.AutoDepthStencilFormat = D3DFMT_D16;
-    this->d3dpp.PresentationInterval = D3DPRESENT_INTERVAL_ONE; // V-Sync enabled
-
-    if (this->pD3D->CreateDevice(D3DADAPTER_DEFAULT, D3DDEVTYPE_HAL, this->hwnd,
-        D3DCREATE_HARDWARE_VERTEXPROCESSING, &this->d3dpp, &this->pd3dDevice) < 0) {
-        // Fallback to software vertex processing if hardware is not supported
-        if (this->pD3D->CreateDevice(D3DADAPTER_DEFAULT, D3DDEVTYPE_HAL, this->hwnd,
-            D3DCREATE_SOFTWARE_VERTEXPROCESSING, &this->d3dpp, &this->pd3dDevice) < 0) {
-            return false;
+    // Retry loop (up to 15 attempts, 200ms apart) to handle boot-time display driver initialization
+    for (int attempt = 0; attempt < 15; ++attempt) {
+        if (!this->pD3D) {
+            this->pD3D = Direct3DCreate9(D3D_SDK_VERSION);
         }
+        if (this->pD3D) {
+            ZeroMemory(&this->d3dpp, sizeof(this->d3dpp));
+            this->d3dpp.Windowed = TRUE;
+            this->d3dpp.SwapEffect = D3DSWAPEFFECT_DISCARD;
+            this->d3dpp.BackBufferFormat = D3DFMT_UNKNOWN;
+            this->d3dpp.EnableAutoDepthStencil = TRUE;
+            this->d3dpp.AutoDepthStencilFormat = D3DFMT_D16;
+            this->d3dpp.PresentationInterval = D3DPRESENT_INTERVAL_ONE; // V-Sync enabled
+
+            // Attempt hardware acceleration
+            if (this->pD3D->CreateDevice(D3DADAPTER_DEFAULT, D3DDEVTYPE_HAL, this->hwnd,
+                D3DCREATE_HARDWARE_VERTEXPROCESSING, &this->d3dpp, &this->pd3dDevice) >= 0) {
+                return true;
+            }
+            // Fallback to software vertex processing
+            if (this->pD3D->CreateDevice(D3DADAPTER_DEFAULT, D3DDEVTYPE_HAL, this->hwnd,
+                D3DCREATE_SOFTWARE_VERTEXPROCESSING, &this->d3dpp, &this->pd3dDevice) >= 0) {
+                return true;
+            }
+        }
+        Sleep(200);
     }
-    return true;
+    return false;
 }
 
 void AppWindow::cleanupDirectX() {
@@ -135,11 +149,12 @@ void AppWindow::cleanupDirectX() {
 }
 
 void AppWindow::resetDevice() {
+    if (!this->pd3dDevice) return;
     ImGui_ImplDX9_InvalidateDeviceObjects();
     HRESULT hr = this->pd3dDevice->Reset(&this->d3dpp);
-    if (hr == D3DERR_INVALIDCALL)
-        IM_ASSERT(0);
-    ImGui_ImplDX9_CreateDeviceObjects();
+    if (SUCCEEDED(hr)) {
+        ImGui_ImplDX9_CreateDeviceObjects();
+    }
 }
 
 void AppWindow::setupCustomTheme() {
@@ -192,6 +207,7 @@ void AppWindow::setupCustomTheme() {
 }
 
 void AppWindow::run() {
+    if (!this->isInitialized || !this->pd3dDevice) return;
     this->running = true;
     MSG msg;
     ZeroMemory(&msg, sizeof(msg));
@@ -241,8 +257,13 @@ void AppWindow::run() {
         }
 
         HRESULT result = this->pd3dDevice->Present(NULL, NULL, NULL, NULL);
-        if (result == D3DERR_DEVICELOST && this->pd3dDevice->TestCooperativeLevel() == D3DERR_DEVICENOTRESET) {
-            resetDevice();
+        if (result == D3DERR_DEVICELOST) {
+            HRESULT coop = this->pd3dDevice->TestCooperativeLevel();
+            if (coop == D3DERR_DEVICENOTRESET) {
+                resetDevice();
+            } else {
+                Sleep(20);
+            }
         }
     }
 }

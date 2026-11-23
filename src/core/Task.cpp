@@ -3,56 +3,62 @@
 #include <shellapi.h>
 #include <cstdlib>
 
-// Task Base Constructor
+// ============================================================================
+// [OOPS CONCEPT: Unit 1 & 2 - Base Class Constructor & Member Initialization]
+// ============================================================================
 Task::Task(const std::string& name, const std::string& target, TaskType type)
     : name(name), target(target), type(type) {}
 
+// [OOPS CONCEPT: Unit 1 - "this" Pointer in Serialization]
 JsonValue Task::toJson() const {
     JsonValue j;
     j["type"] = getTypeString();
-    j["name"] = this->name;       // Usage of "this" pointer
+    j["name"] = this->name;
     j["target"] = this->target;
     return j;
 }
 
-// Friend Function implementation for Task stream output
+// [OOPS CONCEPT: Unit 1 & 3 - Friend Function: Stream Insertion (operator<<)]
 std::ostream& operator<<(std::ostream& os, const Task& task) {
     os << "[" << task.getTypeString() << "] " << task.getName() << " -> " << task.getTarget();
     return os;
 }
 
-// LinkTask Implementation
+// ============================================================================
+// [OOPS CONCEPT: Unit 2 - Base-Derived Constructor Chaining (LinkTask)]
+// ============================================================================
 LinkTask::LinkTask(const std::string& name, const std::string& target)
     : Task(name, target, TaskType::Link) {}
 
 void LinkTask::execute() const {
     std::string url = this->target;
-    // Auto-normalize URL if missing protocol
     if (url.find("://") == std::string::npos) {
         url = "https://" + url;
     }
-    std::cout << "[Task Executing] Opening Link: " << url << std::endl;
+    std::cout << "[Task] Opening Web URL: " << url << std::endl;
     HINSTANCE res = ShellExecuteA(NULL, "open", url.c_str(), NULL, NULL, SW_SHOWNORMAL);
     if ((INT_PTR)res <= 32) {
-        // Fallback using cmd start
         ShellExecuteA(NULL, "open", "cmd.exe", ("/c start \"\" \"" + url + "\"").c_str(), NULL, SW_HIDE);
     }
 }
 
-// FolderTask Implementation
+// ============================================================================
+// [OOPS CONCEPT: Unit 2 - Base-Derived Constructor Chaining (FolderTask)]
+// ============================================================================
 FolderTask::FolderTask(const std::string& name, const std::string& target)
     : Task(name, target, TaskType::Folder) {}
 
 void FolderTask::execute() const {
-    std::cout << "[Task Executing] Opening Folder: " << this->target << std::endl;
-    // Direct invocation via explorer.exe ensures Windows Explorer opens the folder reliably
+    std::cout << "[Task] Opening Directory: " << this->target << std::endl;
     HINSTANCE res = ShellExecuteA(NULL, "open", "explorer.exe", ("\"" + this->target + "\"").c_str(), NULL, SW_SHOWNORMAL);
     if ((INT_PTR)res <= 32) {
         ShellExecuteA(NULL, "explore", this->target.c_str(), NULL, NULL, SW_SHOWNORMAL);
     }
 }
 
-// AppTask Implementation
+// ============================================================================
+// [OOPS CONCEPT: Unit 2 - Base-Derived Constructor Chaining (AppTask)]
+// ============================================================================
 AppTask::AppTask(const std::string& name, const std::string& target, const std::string& args)
     : Task(name, target, TaskType::App), args(args) {}
 
@@ -65,7 +71,7 @@ JsonValue AppTask::toJson() const {
 }
 
 void AppTask::execute() const {
-    std::cout << "[Task Executing] Launching Application: " << this->target;
+    std::cout << "[Task] Launching Application: " << this->target;
     if (!this->args.empty()) {
         std::cout << " (Directory/Args: " << this->args << ")";
     }
@@ -79,11 +85,10 @@ void AppTask::execute() const {
     while (!param.empty() && (param.front() == ' ' || param.front() == '\t')) param.erase(param.begin());
     while (!param.empty() && (param.back() == ' ' || param.back() == '\t')) param.pop_back();
 
-    // If args is empty, check if target contains embedded arguments (e.g. "code C:\DSA")
+    // Parse embedded arguments if args field was empty (e.g. 'code C:\DSA')
     if (param.empty() && exe.find(' ') != std::string::npos) {
         DWORD attr = GetFileAttributesA(exe.c_str());
         if (attr == INVALID_FILE_ATTRIBUTES) {
-            // Target is not a literal existing file path with spaces; split into executable and args
             if (exe.front() == '"') {
                 size_t closing = exe.find('"', 1);
                 if (closing != std::string::npos) {
@@ -100,7 +105,7 @@ void AppTask::execute() const {
         }
     }
 
-    // Check if param is a valid directory to set as working directory
+    // Determine working directory if parameter is a valid folder
     std::string workingDir = "";
     if (!param.empty()) {
         std::string cleanParam = param;
@@ -113,7 +118,6 @@ void AppTask::execute() const {
         }
     }
 
-    // Format parameters: quote if contains spaces and not already quoted
     std::string formattedParam = param;
     if (!formattedParam.empty() && formattedParam.front() != '"' && formattedParam.find(' ') != std::string::npos) {
         formattedParam = "\"" + formattedParam + "\"";
@@ -122,10 +126,10 @@ void AppTask::execute() const {
     const char* lpDir = workingDir.empty() ? NULL : workingDir.c_str();
     const char* lpParam = formattedParam.empty() ? NULL : formattedParam.c_str();
 
-    // 1. Try direct Win32 ShellExecute
+    // 1. Direct Win32 launch
     HINSTANCE res = ShellExecuteA(NULL, "open", exe.c_str(), lpParam, lpDir, SW_SHOWNORMAL);
 
-    // 2. If direct launch failed (e.g. 'code' is a .cmd script shim on PATH), execute via cmd.exe
+    // 2. Subprocess fallback (crucial for .cmd script shims like VS Code 'code.cmd')
     if ((INT_PTR)res <= 32) {
         std::string cmd = "/c " + exe;
         if (!formattedParam.empty()) {
@@ -135,16 +139,21 @@ void AppTask::execute() const {
     }
 }
 
-// ScriptTask Implementation
+// ============================================================================
+// [OOPS CONCEPT: Unit 2 - Base-Derived Constructor Chaining (ScriptTask)]
+// ============================================================================
 ScriptTask::ScriptTask(const std::string& name, const std::string& target)
     : Task(name, target, TaskType::Script) {}
 
 void ScriptTask::execute() const {
-    std::cout << "[Task Executing] Running Script: " << this->target << std::endl;
+    std::cout << "[Task] Running Command: " << this->target << std::endl;
     ShellExecuteA(NULL, "open", "cmd.exe", ("/c " + this->target).c_str(), NULL, SW_SHOWNORMAL);
 }
 
-// Factory Method
+// ============================================================================
+// [OOPS CONCEPT: Unit 1 & 2 - Factory Method (Polymorphic Object Instantiation)]
+// Upcasting: Returns derived instances as std::unique_ptr<Task> base pointers.
+// ============================================================================
 std::unique_ptr<Task> Task::create(const std::string& typeStr, 
                                    const std::string& name, 
                                    const std::string& target,

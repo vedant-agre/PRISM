@@ -4,11 +4,11 @@
 #include <windows.h>
 #include <d3d9.h>
 #include <string>
-#include "UIManager.h"
+#include "UIViews.h"
 
-// ============================================================================
-// Classes & Objects: AppWindow managing native Win32 window & DirectX 9 device
-// ============================================================================
+// [OOPS CONCEPT: Unit 1 - Classes & Objects, Encapsulation, Constructors & Destructor]
+// [OOPS CONCEPT: Unit 1 - Static Class Member (WndProc for Win32 message routing)]
+// AppWindow manages the native Win32 window and DirectX 9 rendering pipeline
 class AppWindow {
 private:
     HWND hwnd;
@@ -17,6 +17,7 @@ private:
     D3DPRESENT_PARAMETERS d3dpp;
     UIManager& uiManager;
     bool running;
+    bool isInitialized;
 
     bool initDirectX();
     void cleanupDirectX();
@@ -30,6 +31,7 @@ public:
     void run();
     void close();
 
+    bool isValid() const { return this->isInitialized; }
     HWND getHwnd() const { return this->hwnd; }
     LPDIRECT3DDEVICE9 getDevice() const { return this->pd3dDevice; }
 

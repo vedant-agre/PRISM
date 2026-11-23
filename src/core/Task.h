@@ -7,7 +7,8 @@
 #include "Json.h"
 
 // ============================================================================
-// Fundamentals: Enum class for task classification
+// [OOPS CONCEPT: Unit 1 - Scoped Enumeration (enum class)]
+// Provides type-safe classification of actions without name pollution.
 // ============================================================================
 enum class TaskType {
     Link,
@@ -17,48 +18,59 @@ enum class TaskType {
 };
 
 // ============================================================================
-// Inheritance & Polymorphism: Abstract Base Class Task
+// [OOPS CONCEPT: Unit 2 - Abstract Base Class]
+// Cannot be instantiated directly. Serves as base for all executable tasks.
 // ============================================================================
 class Task {
 protected:
+    // [OOPS CONCEPT: Unit 1 - Access Specifiers: Protected data members]
     std::string name;
     std::string target;
     TaskType type;
 
 public:
     Task(const std::string& name, const std::string& target, TaskType type);
+    
+    // [OOPS CONCEPT: Unit 2 - Virtual Destructor]
+    // Ensures derived class destructors are called when deleted via Task* pointer.
     virtual ~Task() = default;
 
-    // Pure virtual function enforcing polymorphic behavior in derived classes
+    // [OOPS CONCEPT: Unit 2 - Pure Virtual Functions (Dynamic Binding via vtable)]
     virtual void execute() const = 0;
     virtual std::string getTypeString() const = 0;
     virtual std::string getArgs() const { return ""; }
+
+    // [OOPS CONCEPT: Unit 2 - Prototype Design Pattern]
+    // Virtual copy constructor: deep copies derived objects without object slicing.
     virtual std::unique_ptr<Task> clone() const = 0;
 
-    // Const member functions utilizing the "this" pointer
+    // [OOPS CONCEPT: Unit 1 - "this" Pointer Usage]
     const std::string& getName() const { return this->name; }
     const std::string& getTarget() const { return this->target; }
     TaskType getType() const { return this->type; }
 
-    // Serialization to JsonValue
+    // [OOPS CONCEPT: Unit 2 - Virtual Function for Serialization]
     virtual JsonValue toJson() const;
 
-    // Static Factory Method for polymorphic object instantiation
+    // [OOPS CONCEPT: Unit 1 - Static Factory Method with Default Arguments]
     static std::unique_ptr<Task> create(const std::string& typeStr, 
                                         const std::string& name, 
                                         const std::string& target,
                                         const std::string& args = "");
 
-    // Friend Function: Stream insertion operator for polymorphic output
+    // [OOPS CONCEPT: Unit 1 & Unit 3 - Friend Function: Stream Insertion Operator Overloading]
     friend std::ostream& operator<<(std::ostream& os, const Task& task);
 };
 
 // ============================================================================
-// Derived Class: LinkTask (Opens Web URLs in default browser)
+// [OOPS CONCEPT: Unit 2 - Derived Class: LinkTask (Hierarchical Inheritance)]
+// Inherits from Task and overrides execute() to launch web URLs.
 // ============================================================================
 class LinkTask : public Task {
 public:
     LinkTask(const std::string& name, const std::string& target);
+    
+    // [OOPS CONCEPT: Unit 2 - Function Overriding]
     void execute() const override;
     std::string getTypeString() const override { return "link"; }
     std::unique_ptr<Task> clone() const override {
@@ -67,11 +79,14 @@ public:
 };
 
 // ============================================================================
-// Derived Class: FolderTask (Opens Windows Explorer folder)
+// [OOPS CONCEPT: Unit 2 - Derived Class: FolderTask (Hierarchical Inheritance)]
+// Inherits from Task and overrides execute() to launch Windows Explorer.
 // ============================================================================
 class FolderTask : public Task {
 public:
     FolderTask(const std::string& name, const std::string& target);
+
+    // [OOPS CONCEPT: Unit 2 - Function Overriding]
     void execute() const override;
     std::string getTypeString() const override { return "folder"; }
     std::unique_ptr<Task> clone() const override {
@@ -80,14 +95,19 @@ public:
 };
 
 // ============================================================================
-// Derived Class: AppTask (Launches Windows applications with optional directory/args)
+// [OOPS CONCEPT: Unit 2 - Derived Class: AppTask (Hierarchical Inheritance)]
+// Inherits from Task and overrides execute() to launch desktop applications
+// with optional working directory arguments (e.g. VS Code with a folder).
 // ============================================================================
 class AppTask : public Task {
 private:
-    std::string args; // Optional folder/directory or command line arguments (e.g. "C:\VIT\SEM3\DSA")
+    std::string args; // Encapsulated folder/command-line parameter
 
 public:
+    // [OOPS CONCEPT: Unit 1 - Constructor Overloading / Default Parameters]
     AppTask(const std::string& name, const std::string& target, const std::string& args = "");
+
+    // [OOPS CONCEPT: Unit 2 - Function Overriding]
     void execute() const override;
     std::string getTypeString() const override { return "app"; }
     std::string getArgs() const override { return this->args; }
@@ -98,7 +118,7 @@ public:
 };
 
 // ============================================================================
-// Derived Class: ScriptTask (Executes batch files or system commands)
+// [OOPS CONCEPT: Unit 2 - Derived Class: ScriptTask (Hierarchical Inheritance)]
 // ============================================================================
 class ScriptTask : public Task {
 public:

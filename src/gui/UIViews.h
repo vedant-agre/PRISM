@@ -1,20 +1,24 @@
-#ifndef MODALS_H
-#define MODALS_H
+#ifndef UIVIEWS_H
+#define UIVIEWS_H
 
-#include "UIComponent.h"
-#include "../imgui/imgui.h"
-#include "../ConfigLoader.h"
-#include "../Mode.h"
-#include "../Utils.h"
 #include <string>
 #include <vector>
-#include <cstring>
+#include <memory>
 #include <sstream>
+#include <cstring>
+#include <cmath>
+#include <windows.h>
+#include "../core/Task.h"
+#include "../core/Mode.h"
+#include "../core/TaskRunner.h"
+#include "../core/ConfigLoader.h"
+#include "../core/Utils.h"
+#include "../imgui/imgui.h"
 
-// Helper to convert hex string to ImVec4
-inline ImVec4 ColorFromHex(const std::string& hex) {
+// Helper to convert hex color strings (#3B82F6) to ImVec4
+inline ImVec4 ColorFromHex(const std::string& hex, float alpha = 1.0f) {
     if (hex.empty() || hex[0] != '#' || hex.size() < 7) {
-        return ImVec4(0.23f, 0.51f, 0.96f, 1.0f);
+        return ImVec4(0.23f, 0.51f, 0.96f, alpha);
     }
     int r, g, b;
     std::stringstream ss;
@@ -26,11 +30,298 @@ inline ImVec4 ColorFromHex(const std::string& hex) {
     ss.clear();
     ss << std::hex << hex.substr(5, 2);
     ss >> b;
-    return ImVec4(r / 255.0f, g / 255.0f, b / 255.0f, 1.0f);
+    return ImVec4(r / 255.0f, g / 255.0f, b / 255.0f, alpha);
 }
 
 // ============================================================================
-// Derived Class: SettingsModalView - Clean, professional settings dialog
+// [OOPS CONCEPT: Unit 2 - Abstract Base Class for UI Component Hierarchy]
+// Enforces pure virtual render() across all desktop GUI views and widgets.
+// ============================================================================
+class UIComponent {
+protected:
+    std::string id;
+    bool isVisible;
+
+public:
+    explicit UIComponent(const std::string& id) 
+        : id(id), isVisible(true) {}
+        
+    // [OOPS CONCEPT: Unit 2 - Virtual Destructor]
+    virtual ~UIComponent() = default;
+
+    // [OOPS CONCEPT: Unit 2 - Pure Virtual Function (Runtime Dynamic Binding)]
+    virtual void render() = 0;
+
+    bool getVisible() const { return this->isVisible; }
+    void setVisible(bool v) { this->isVisible = v; }
+    const std::string& getId() const { return this->id; }
+
+    // [OOPS CONCEPT: Unit 1 & 3 - Friend Function: Stream Insertion Operator Overloading]
+    friend std::ostream& operator<<(std::ostream& os, const UIComponent& comp) {
+        os << "[UIComponent: " << comp.id << " | Visible: " << (comp.isVisible ? "true" : "false") << "]";
+        return os;
+    }
+};
+
+// ============================================================================
+// [OOPS CONCEPT: Unit 2 - Derived Class: HeaderView]
+// Renders the top title bar, greeting, and Settings button.
+// ============================================================================
+class HeaderView : public UIComponent {
+private:
+    std::string username;
+    bool settingsRequested;
+
+public:
+    explicit HeaderView(const std::string& username)
+        : UIComponent("header_view"), username(username), settingsRequested(false) {}
+
+    void setUsername(const std::string& user) { this->username = user; }
+    bool isSettingsRequested() {
+        bool req = this->settingsRequested;
+        this->settingsRequested = false;
+        return req;
+    }
+
+    void render() override {
+        ImGui::Spacing();
+        float windowWidth = ImGui::GetContentRegionAvail().x;
+
+        ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.0f, 1.0f, 1.0f, 1.0f));
+        ImGui::SetWindowFontScale(1.5f);
+        ImGui::Text("PRISM");
+        ImGui::SetWindowFontScale(1.0f);
+        ImGui::PopStyleColor();
+
+        ImGui::SameLine(windowWidth - 95.0f);
+        ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.16f, 0.18f, 0.23f, 1.0f));
+        ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.22f, 0.25f, 0.32f, 1.0f));
+        ImGui::PushStyleColor(ImGuiCol_ButtonActive, ImVec4(0.28f, 0.32f, 0.40f, 1.0f));
+        ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 6.0f);
+        ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(12.0f, 6.0f));
+
+        if (ImGui::Button("Settings")) {
+            this->settingsRequested = true;
+        }
+
+        ImGui::PopStyleVar(2);
+        ImGui::PopStyleColor(3);
+
+        ImGui::Spacing();
+        std::string greeting = Utils::getGreeting();
+        ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.92f, 0.94f, 0.97f, 1.0f));
+        ImGui::SetWindowFontScale(1.15f);
+        ImGui::Text("%s", greeting.c_str());
+        ImGui::SetWindowFontScale(1.0f);
+        ImGui::PopStyleColor();
+
+        ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.52f, 0.56f, 0.64f, 1.0f));
+        ImGui::Text("Select a workspace mode to launch.");
+        ImGui::PopStyleColor();
+
+        ImGui::Spacing();
+        ImGui::Separator();
+        ImGui::Spacing();
+    }
+};
+
+// ============================================================================
+// [OOPS CONCEPT: Unit 2 - Derived Class: ModeCardView]
+// Renders workspace mode cards with action chips and prominent Launch All button.
+// ============================================================================
+class ModeCardView : public UIComponent {
+private:
+    Mode mode;
+    bool launchRequested;
+    int clickedTaskIndex;
+
+public:
+    explicit ModeCardView(const Mode& m)
+        : UIComponent("card_" + m.getId()), mode(m), 
+          launchRequested(false), clickedTaskIndex(-1) {}
+
+    const Mode& getMode() const { return this->mode; }
+
+    bool isLaunchRequested() {
+        bool req = this->launchRequested;
+        this->launchRequested = false;
+        return req;
+    }
+
+    int getAndClearClickedTaskIndex() {
+        int idx = this->clickedTaskIndex;
+        this->clickedTaskIndex = -1;
+        return idx;
+    }
+
+    void render() override {
+        ImVec4 accentColor = ColorFromHex(this->mode.getColor(), 0.90f);
+
+        ImGui::PushStyleColor(ImGuiCol_ChildBg, ImVec4(0.10f, 0.11f, 0.14f, 1.0f));
+        ImGui::PushStyleColor(ImGuiCol_Border, ImVec4(0.20f, 0.22f, 0.28f, 1.0f));
+        ImGui::PushStyleVar(ImGuiStyleVar_ChildRounding, 8.0f);
+        ImGui::PushStyleVar(ImGuiStyleVar_ChildBorderSize, 1.0f);
+        ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(16.0f, 16.0f));
+        ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(6.0f, 6.0f));
+
+        std::string childId = "##card_" + this->mode.getId();
+        float cardWidth = 340.0f;
+        float cardHeight = 265.0f;
+
+        if (ImGui::BeginChild(childId.c_str(), ImVec2(cardWidth, cardHeight), true, ImGuiWindowFlags_NoScrollbar)) {
+            // Mode Name
+            ImGui::SetWindowFontScale(1.18f);
+            ImGui::TextColored(ImVec4(0.96f, 0.97f, 1.0f, 1.0f), "%s", this->mode.getName().c_str());
+            ImGui::SetWindowFontScale(1.0f);
+
+            // Mode Description
+            ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.55f, 0.58f, 0.66f, 1.0f));
+            if (!this->mode.getDescription().empty()) {
+                ImGui::TextWrapped("%s", this->mode.getDescription().c_str());
+            } else {
+                ImGui::TextDisabled("No description");
+            }
+            ImGui::PopStyleColor();
+
+            ImGui::Spacing();
+            ImGui::Separator();
+            ImGui::Spacing();
+
+            // Action tags container
+            ImGui::BeginChild(("##chips_" + this->mode.getId()).c_str(), ImVec2(0, 85.0f), false, ImGuiWindowFlags_NoScrollbar);
+            const auto& tasks = this->mode.getTasks();
+            for (size_t i = 0; i < tasks.size(); ++i) {
+                if (!tasks[i]) continue;
+                std::string typeStr = tasks[i]->getTypeString();
+                std::string prefix = "[URL]";
+                if (typeStr == "folder") prefix = "[DIR]";
+                else if (typeStr == "app") prefix = "[APP]";
+
+                std::string badgeText = prefix + " " + tasks[i]->getName();
+                
+                ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.15f, 0.16f, 0.22f, 1.0f));
+                ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.22f, 0.25f, 0.35f, 1.0f));
+                ImGui::PushStyleColor(ImGuiCol_ButtonActive, ImVec4(0.18f, 0.20f, 0.28f, 1.0f));
+                ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.85f, 0.88f, 0.95f, 1.0f));
+                ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 4.0f);
+                ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(8.0f, 4.0f));
+
+                std::string btnId = badgeText + "##" + std::to_string(i);
+                if (ImGui::Button(btnId.c_str())) {
+                    this->clickedTaskIndex = static_cast<int>(i);
+                }
+                if (ImGui::IsItemHovered()) {
+                    std::string tip = tasks[i]->getTarget();
+                    std::string a = tasks[i]->getArgs();
+                    if (!a.empty()) {
+                        tip += " [" + a + "]";
+                    }
+                    ImGui::SetTooltip("%s", tip.c_str());
+                }
+
+                ImGui::PopStyleVar(2);
+                ImGui::PopStyleColor(4);
+
+                if (i + 1 < tasks.size()) {
+                    if (ImGui::GetContentRegionAvail().x > 140.0f) {
+                        ImGui::SameLine();
+                    }
+                }
+            }
+            ImGui::EndChild();
+
+            // Bottom Launch All Button - Anchored at bottom of card
+            float btnHeight = 36.0f;
+            ImGui::SetCursorPos(ImVec2(16.0f, cardHeight - 16.0f - btnHeight));
+
+            ImGui::PushStyleColor(ImGuiCol_Button, accentColor);
+            ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(accentColor.x * 1.15f, accentColor.y * 1.15f, accentColor.z * 1.15f, 1.0f));
+            ImGui::PushStyleColor(ImGuiCol_ButtonActive, ImVec4(accentColor.x * 0.90f, accentColor.y * 0.90f, accentColor.z * 0.90f, 1.0f));
+            ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.0f, 1.0f, 1.0f, 1.0f));
+            ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 6.0f);
+
+            size_t taskCount = tasks.size();
+            std::string launchBtnText = (taskCount == 1)
+                ? "Launch (1 Task)"
+                : "Launch All (" + std::to_string(taskCount) + " Tasks)";
+
+            if (ImGui::Button(launchBtnText.c_str(), ImVec2(cardWidth - 32.0f, btnHeight))) {
+                this->launchRequested = true;
+            }
+
+            ImGui::PopStyleVar();
+            ImGui::PopStyleColor(4);
+        }
+        ImGui::EndChild();
+
+        ImGui::PopStyleVar(4);
+        ImGui::PopStyleColor(2);
+    }
+};
+
+// ============================================================================
+// [OOPS CONCEPT: Unit 2 - Derived Class: ToastNotification]
+// Renders animated floating status notifications.
+// ============================================================================
+class ToastNotification : public UIComponent {
+private:
+    std::string message;
+    float remainingTime;
+    bool active;
+
+public:
+    ToastNotification() 
+        : UIComponent("toast_notification"), message(""), remainingTime(0.0f), active(false) {}
+
+    void show(const std::string& msg, float duration = 2.5f) {
+        this->message = msg;
+        this->remainingTime = duration;
+        this->active = true;
+    }
+
+    void render() override {
+        if (!this->active || this->remainingTime <= 0.0f) {
+            this->active = false;
+            return;
+        }
+
+        ImGuiIO& io = ImGui::GetIO();
+        this->remainingTime -= io.DeltaTime;
+
+        ImVec2 viewportSize = io.DisplaySize;
+        float windowWidth = 300.0f;
+        float windowHeight = 44.0f;
+        ImVec2 toastPos(viewportSize.x - windowWidth - 20.0f, viewportSize.y - windowHeight - 20.0f);
+
+        ImGui::SetNextWindowPos(toastPos, ImGuiCond_Always);
+        ImGui::SetNextWindowSize(ImVec2(windowWidth, windowHeight), ImGuiCond_Always);
+
+        ImGuiWindowFlags flags = ImGuiWindowFlags_NoDecoration | 
+                                 ImGuiWindowFlags_AlwaysAutoResize | 
+                                 ImGuiWindowFlags_NoSavedSettings | 
+                                 ImGuiWindowFlags_NoFocusOnAppearing | 
+                                 ImGuiWindowFlags_NoNav | 
+                                 ImGuiWindowFlags_NoMove;
+
+        ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4(0.12f, 0.13f, 0.17f, 0.96f));
+        ImGui::PushStyleColor(ImGuiCol_Border, ImVec4(0.24f, 0.28f, 0.38f, 0.90f));
+        ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 6.0f);
+        ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 1.0f);
+
+        if (ImGui::Begin("##Toast", nullptr, flags)) {
+            ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 2.0f);
+            ImGui::TextColored(ImVec4(0.92f, 0.94f, 0.97f, 1.0f), "%s", this->message.c_str());
+        }
+        ImGui::End();
+
+        ImGui::PopStyleVar(2);
+        ImGui::PopStyleColor(2);
+    }
+};
+
+// ============================================================================
+// [OOPS CONCEPT: Unit 2 - Derived Class: SettingsModalView]
+// Manages startup registry options, desktop shortcut creation, and mode editing.
 // ============================================================================
 class SettingsModalView : public UIComponent {
 private:
@@ -161,14 +452,12 @@ public:
                 ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 4.0f);
                 ImGui::Text("%s", m.getName().c_str());
 
-                // Edit Button
                 ImGui::SameLine(ImGui::GetWindowWidth() - 150);
                 if (ImGui::Button("Edit", ImVec2(55, 24))) {
                     this->editModeId = m.getId();
                     this->open = false;
                 }
 
-                // Delete Button
                 ImGui::SameLine();
                 ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.45f, 0.15f, 0.15f, 0.8f));
                 ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.65f, 0.20f, 0.20f, 1.0f));
@@ -199,7 +488,8 @@ public:
 };
 
 // ============================================================================
-// Derived Class: EditModeModalView - Clean, professional mode configuration
+// [OOPS CONCEPT: Unit 2 - Derived Class: EditModeModalView]
+// Mode creation/editor modal supporting application dropdowns and directory parameters.
 // ============================================================================
 class EditModeModalView : public UIComponent {
 private:
@@ -215,8 +505,8 @@ private:
         int typeIndex; // 0=Link, 1=Folder, 2=App
         char name[128];
         char target[512];
-        char args[512]; // Folder path or command arguments for applications
-        int appComboIndex; // Index in cachedApps, or cachedApps.size() for Custom
+        char args[512];
+        int appComboIndex;
     };
     std::vector<ActionRow> actions;
     std::vector<Utils::AppInfo> cachedApps;
@@ -239,7 +529,6 @@ public:
         this->selectedColor = "#3B82F6";
         this->actions.clear();
 
-        // Default empty action
         ActionRow row;
         row.typeIndex = 0;
         std::strcpy(row.name, "");
@@ -268,7 +557,7 @@ public:
             std::string typeStr = t->getTypeString();
             if (typeStr == "folder") row.typeIndex = 1;
             else if (typeStr == "app") row.typeIndex = 2;
-            else row.typeIndex = 0; // link (and any script becomes link)
+            else row.typeIndex = 0;
 
             std::strncpy(row.name, t->getName().c_str(), sizeof(row.name) - 1);
             row.name[sizeof(row.name) - 1] = '\0';
@@ -279,7 +568,6 @@ public:
             row.appComboIndex = 0;
 
             if (row.typeIndex == 2) {
-                // Match with cachedApps
                 std::string tTarget = t->getTarget();
                 std::string tName = t->getName();
                 bool matched = false;
@@ -346,19 +634,14 @@ public:
         ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(24, 20));
 
         if (ImGui::BeginPopupModal(popupTitle.c_str(), &this->open, ImGuiWindowFlags_NoResize)) {
-            // Mode Name
             ImGui::Text("Mode Name");
             ImGui::InputText("##ModeName", this->nameBuf, sizeof(this->nameBuf));
 
             ImGui::Spacing();
-
-            // Description
             ImGui::Text("Description");
             ImGui::InputText("##ModeDesc", this->descBuf, sizeof(this->descBuf));
 
             ImGui::Spacing();
-
-            // Accent Color Palette
             ImGui::Text("Accent Color");
             const char* colors[] = { "#3B82F6", "#10B981", "#EF4444", "#F59E0B", "#8B5CF6", "#06B6D4", "#6B7280", "#6366F1" };
             for (int i = 0; i < 8; ++i) {
@@ -384,7 +667,6 @@ public:
             ImGui::Separator();
             ImGui::Spacing();
 
-            // Actions Header + Add Action Button
             ImGui::Text("Actions");
             ImGui::SameLine(ImGui::GetWindowWidth() - 130);
             if (ImGui::Button("+ Add Action", ImVec2(105, 24))) {
@@ -397,7 +679,6 @@ public:
                 this->actions.push_back(newRow);
             }
 
-            // Actions Scrollable List
             ImGui::BeginChild("##ActionsList", ImVec2(0, 200), true);
             const char* typeNames[] = { "Link / URL", "Folder", "Application" };
             int rowToDelete = -1;
@@ -405,12 +686,10 @@ public:
             for (size_t i = 0; i < this->actions.size(); ++i) {
                 ImGui::PushID(static_cast<int>(i));
 
-                // 1. Type combo
                 ImGui::SetNextItemWidth(115.0f);
                 int oldType = this->actions[i].typeIndex;
                 if (ImGui::Combo("##type", &this->actions[i].typeIndex, typeNames, 3)) {
                     if (this->actions[i].typeIndex == 2 && oldType != 2) {
-                        // Switched to Application: auto-populate first app
                         if (this->actions[i].appComboIndex >= 0 && this->actions[i].appComboIndex < (int)this->cachedApps.size()) {
                             std::strncpy(this->actions[i].name, this->cachedApps[this->actions[i].appComboIndex].displayName.c_str(), sizeof(this->actions[i].name) - 1);
                             this->actions[i].name[sizeof(this->actions[i].name) - 1] = '\0';
@@ -423,7 +702,6 @@ public:
                 ImGui::SameLine();
 
                 if (this->actions[i].typeIndex == 2) {
-                    // Application: App Dropdown
                     float availWidth = ImGui::GetContentRegionAvail().x - 65.0f;
                     ImGui::SetNextItemWidth(availWidth);
 
@@ -447,7 +725,6 @@ public:
                             if (isSel) ImGui::SetItemDefaultFocus();
                         }
 
-                        // Custom Executable option
                         bool isCustom = (this->actions[i].appComboIndex == (int)this->cachedApps.size());
                         if (ImGui::Selectable("Custom Executable...", isCustom)) {
                             this->actions[i].appComboIndex = (int)this->cachedApps.size();
@@ -458,7 +735,6 @@ public:
                     }
 
                     ImGui::SameLine();
-                    // Remove button
                     ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.40f, 0.12f, 0.12f, 0.8f));
                     if (ImGui::Button("Remove", ImVec2(55, 24))) {
                         rowToDelete = static_cast<int>(i);
@@ -475,7 +751,6 @@ public:
                     ImGui::InputTextWithHint("##actArgs", "Open in Folder (e.g. C:\\VIT\\SEM3\\DSA)", 
                                              this->actions[i].args, sizeof(this->actions[i].args));
 
-                    // If custom executable is chosen, render executable path input
                     if (this->actions[i].appComboIndex == (int)this->cachedApps.size()) {
                         ImGui::SetCursorPosX(ImGui::GetCursorPosX() + 15.0f);
                         ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x);
@@ -483,7 +758,6 @@ public:
                                                  this->actions[i].target, sizeof(this->actions[i].target));
                     }
                 } else {
-                    // Link or Folder
                     ImGui::SetNextItemWidth(120.0f);
                     const char* nameHint = (this->actions[i].typeIndex == 0 ? "Name (e.g. YouTube)" : "Name (e.g. Folder)");
                     ImGui::InputTextWithHint("##actName", nameHint, this->actions[i].name, sizeof(this->actions[i].name));
@@ -494,7 +768,6 @@ public:
                     ImGui::InputTextWithHint("##actTarget", targetHint, this->actions[i].target, sizeof(this->actions[i].target));
 
                     ImGui::SameLine();
-                    // Remove button
                     ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.40f, 0.12f, 0.12f, 0.8f));
                     if (ImGui::Button("Remove", ImVec2(55, 24))) {
                         rowToDelete = static_cast<int>(i);
@@ -560,4 +833,170 @@ public:
     }
 };
 
-#endif // MODALS_H
+// ============================================================================
+// [OOPS CONCEPT: Unit 1 & 2 - Classes & Objects: UIManager]
+// Central coordinator managing polymorphic UI components and layout rendering.
+// ============================================================================
+class UIManager {
+private:
+    ConfigLoader& configLoader;
+    HeaderView headerView;
+    std::vector<std::unique_ptr<ModeCardView>> cardViews;
+    SettingsModalView settingsModal;
+    EditModeModalView editModal;
+    ToastNotification toast;
+    
+    // [OOPS CONCEPT: Unit 2 - Heterogeneous Container of Polymorphic UI Components]
+    std::vector<std::unique_ptr<UIComponent>> auxiliaryComponents;
+
+public:
+    explicit UIManager(ConfigLoader& loader)
+        : configLoader(loader),
+          headerView("Vedant"),
+          settingsModal(loader),
+          editModal(loader),
+          toast() {
+        JsonValue settings = this->configLoader.getSettings();
+        std::string user = settings["username"].asString("Vedant");
+        this->headerView.setUsername(user);
+        refreshModes();
+    }
+
+    void refreshModes() {
+        this->cardViews.clear();
+        std::vector<Mode> modes = this->configLoader.getModes();
+        for (const auto& m : modes) {
+            this->cardViews.push_back(std::make_unique<ModeCardView>(m));
+        }
+    }
+
+    // ========================================================================
+    // [OOPS CONCEPT: Unit 3 - Operator Overloading (operator+=)]
+    // Attaches dynamic UI components fluently.
+    // ========================================================================
+    UIManager& operator+=(std::unique_ptr<UIComponent> component) {
+        if (component) {
+            this->auxiliaryComponents.push_back(std::move(component));
+        }
+        return *this; // [OOPS CONCEPT: Unit 1 - Returning *this for method chaining]
+    }
+
+    UIManager& showNotification(const std::string& message) {
+        this->toast.show(message);
+        return *this;
+    }
+
+    void renderAll() {
+        // 1. Render Header
+        this->headerView.render();
+        if (this->headerView.isSettingsRequested()) {
+            this->settingsModal.openModal();
+        }
+
+        // 2. Render Cards Grid
+        float availWidth = ImGui::GetContentRegionAvail().x;
+        float cardWidth = 340.0f;
+        float cardSpacing = 24.0f;
+        int columns = static_cast<int>((availWidth + cardSpacing) / (cardWidth + cardSpacing));
+        if (columns < 1) columns = 1;
+
+        ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(cardSpacing, cardSpacing));
+
+        bool needRefresh = false;
+        for (size_t i = 0; i < this->cardViews.size(); ++i) {
+            if (i > 0 && (i % columns) != 0) {
+                ImGui::SameLine();
+            }
+
+            // [OOPS CONCEPT: Unit 2 - Dynamic Binding / Polymorphic render() call]
+            this->cardViews[i]->render();
+
+            int singleIdx = this->cardViews[i]->getAndClearClickedTaskIndex();
+            if (singleIdx >= 0) {
+                const auto& tasks = this->cardViews[i]->getMode().getTasks();
+                if (singleIdx < static_cast<int>(tasks.size()) && tasks[singleIdx]) {
+                    this->toast.show("Opened: " + tasks[singleIdx]->getName());
+                    tasks[singleIdx]->execute();
+                }
+            }
+
+            if (this->cardViews[i]->isLaunchRequested()) {
+                const Mode& m = this->cardViews[i]->getMode();
+                this->toast.show("Launched: " + m.getName());
+                TaskRunner::runMode(m);
+
+                JsonValue settings = this->configLoader.getSettings();
+                if (settings["minimize_on_launch"].asBool(false)) {
+                    HWND activeWnd = GetActiveWindow();
+                    if (activeWnd) ShowWindow(activeWnd, SW_MINIMIZE);
+                }
+            }
+        }
+        ImGui::PopStyleVar();
+
+        ImGui::Spacing();
+        ImGui::Spacing();
+
+        // 3. Bottom Centered "+ Add Mode" Button
+        float btnWidth = 140.0f;
+        ImGui::SetCursorPosX((ImGui::GetWindowWidth() - btnWidth) * 0.5f);
+        ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.16f, 0.18f, 0.23f, 1.0f));
+        ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.22f, 0.25f, 0.32f, 1.0f));
+        ImGui::PushStyleColor(ImGuiCol_Border, ImVec4(0.24f, 0.27f, 0.35f, 1.0f));
+        ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 6.0f);
+        ImGui::PushStyleVar(ImGuiStyleVar_FrameBorderSize, 1.0f);
+
+        if (ImGui::Button("+ Add Mode", ImVec2(btnWidth, 34.0f))) {
+            this->editModal.openForNew();
+        }
+
+        ImGui::PopStyleColor(3);
+        ImGui::PopStyleVar(2);
+
+        // 4. Render auxiliary polymorphic components
+        for (auto& comp : this->auxiliaryComponents) {
+            if (comp && comp->getVisible()) {
+                comp->render(); // Polymorphic dispatch
+            }
+        }
+
+        // 5. Handle modal transitions
+        if (this->settingsModal.hasRequestedAddMode()) {
+            this->editModal.openForNew();
+        }
+
+        std::string editId = this->settingsModal.getRequestedEditModeId();
+        if (!editId.empty()) {
+            std::vector<Mode> modes = this->configLoader.getModes();
+            for (const auto& m : modes) {
+                if (m.getId() == editId) {
+                    this->editModal.openForEdit(m);
+                    break;
+                }
+            }
+        }
+
+        std::string tMsg = this->settingsModal.getAndClearToast();
+        if (!tMsg.empty()) {
+            this->toast.show(tMsg);
+            needRefresh = true;
+        }
+
+        tMsg = this->editModal.getAndClearToast();
+        if (!tMsg.empty()) {
+            this->toast.show(tMsg);
+            needRefresh = true;
+        }
+
+        // 6. Render Modals & Toasts
+        this->settingsModal.render();
+        this->editModal.render();
+        this->toast.render();
+
+        if (needRefresh) {
+            refreshModes();
+        }
+    }
+};
+
+#endif // UIVIEWS_H

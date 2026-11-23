@@ -5,20 +5,27 @@
 
 ConfigLoader::ConfigLoader(const std::string& path) : filePath(path) {}
 
-// File Handling: Reading file using std::ifstream
+// ============================================================================
+// [OOPS CONCEPT: Unit 4 - File Handling: Reading via std::ifstream]
+// Uses stream buffer extraction (rdbuf()) with error status verification.
+// ============================================================================
 void ConfigLoader::readRawFile(std::string& outContent) const {
     std::ifstream file(this->filePath, std::ios::in);
     if (!file.is_open()) {
+        // [OOPS CONCEPT: Unit 4 - Throwing Custom Exception on File Failure]
         throw ConfigFileException("Unable to open configuration file for reading: " + this->filePath);
     }
 
     std::stringstream buffer;
-    buffer << file.rdbuf();
+    buffer << file.rdbuf(); // Fast stream buffer read
     outContent = buffer.str();
     file.close();
 }
 
-// File Handling: Writing file using std::ofstream
+// ============================================================================
+// [OOPS CONCEPT: Unit 4 - File Handling: Writing via std::ofstream]
+// Opens with std::ios::trunc for atomic rewrite and checks file.fail().
+// ============================================================================
 void ConfigLoader::writeRawFile(const std::string& content) const {
     std::ofstream file(this->filePath, std::ios::out | std::ios::trunc);
     if (!file.is_open()) {
@@ -33,6 +40,10 @@ void ConfigLoader::writeRawFile(const std::string& content) const {
     file.close();
 }
 
+// ============================================================================
+// [OOPS CONCEPT: Unit 4 - Nested Exception Handling & Translation]
+// Catches JsonParseException and translates to ConfigFileException.
+// ============================================================================
 void ConfigLoader::load() {
     std::string content;
     readRawFile(content);

@@ -7,7 +7,8 @@
 #include <string>
 
 // ============================================================================
-// Exception Handling: Custom Exception for Task Execution Failures
+// [OOPS CONCEPT: Unit 4 - Custom Exception Class]
+// Inherits from std::runtime_error to provide specialized task failure reporting.
 // ============================================================================
 class TaskExecutionException : public std::runtime_error {
 public:
@@ -16,14 +17,17 @@ public:
 };
 
 // ============================================================================
-// Classes & Objects: TaskRunner coordinator with static tracking
+// [OOPS CONCEPT: Unit 1 - Classes & Objects: TaskRunner]
+// Static coordinator managing batch task execution and exception safety.
 // ============================================================================
 class TaskRunner {
 private:
+    // [OOPS CONCEPT: Unit 1 - Static Member Variable]
+    // Tracks total tasks launched during the session.
     static int totalLaunchedTasks;
 
 public:
-    // Static methods
+    // [OOPS CONCEPT: Unit 1 - Static Member Functions]
     static void runTask(const Task& task);
     static void runMode(const Mode& mode);
     static int getTotalLaunchedTasks();

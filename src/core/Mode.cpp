@@ -1,20 +1,24 @@
 #include "Mode.h"
 #include <stdexcept>
 
-// Static member initialization
+// ============================================================================
+// [OOPS CONCEPT: Unit 1 - Static Member Variable Initialization]
+// Must be defined in file scope outside class declaration.
+// ============================================================================
 int Mode::totalModesCount = 0;
 
+// [OOPS CONCEPT: Unit 1 - Static Member Function Definition]
 int Mode::getTotalModesCount() {
     return totalModesCount;
 }
 
-// Default Constructor
+// [OOPS CONCEPT: Unit 1 - Default Constructor]
 Mode::Mode() 
-    : id(""), name(""), icon("📌"), description(""), color("#7B61FF") {
+    : id(""), name(""), icon(""), description(""), color("#7B61FF") {
     totalModesCount++;
 }
 
-// Parameterized Constructor
+// [OOPS CONCEPT: Unit 1 - Parameterized Constructor]
 Mode::Mode(const std::string& id, const std::string& name, 
            const std::string& icon, const std::string& description, 
            const std::string& color)
@@ -22,21 +26,27 @@ Mode::Mode(const std::string& id, const std::string& name,
     totalModesCount++;
 }
 
-// Copy Constructor (Deep copy of tasks)
+// ============================================================================
+// [OOPS CONCEPT: Unit 1 & 2 - Deep Copying Copy Constructor]
+// Utilizes virtual clone() (Prototype Pattern) to avoid C++ Object Slicing!
+// ============================================================================
 Mode::Mode(const Mode& other)
     : id(other.id), name(other.name), icon(other.icon), 
       description(other.description), color(other.color) {
     totalModesCount++;
     for (const auto& t : other.tasks) {
         if (t) {
-            this->tasks.push_back(t->clone());
+            this->tasks.push_back(t->clone()); // Deep copy via clone()
         }
     }
 }
 
-// Copy Assignment Operator
+// ============================================================================
+// [OOPS CONCEPT: Unit 1 & 3 - Copy Assignment Operator (operator=)]
+// Checks for self-assignment (this != &other) and deep-copies tasks.
+// ============================================================================
 Mode& Mode::operator=(const Mode& other) {
-    if (this != &other) { // Use of "this" pointer
+    if (this != &other) { // Guard against self-assignment using "this"
         this->id = other.id;
         this->name = other.name;
         this->icon = other.icon;
@@ -52,7 +62,9 @@ Mode& Mode::operator=(const Mode& other) {
     return *this;
 }
 
-// Move Constructor
+// ============================================================================
+// [OOPS CONCEPT: Unit 1 - Move Constructor (Modern C++ Move Semantics)]
+// ============================================================================
 Mode::Mode(Mode&& other) noexcept
     : id(std::move(other.id)), name(std::move(other.name)), 
       icon(std::move(other.icon)), description(std::move(other.description)), 
@@ -60,7 +72,7 @@ Mode::Mode(Mode&& other) noexcept
     totalModesCount++;
 }
 
-// Move Assignment Operator
+// [OOPS CONCEPT: Unit 1 - Move Assignment Operator]
 Mode& Mode::operator=(Mode&& other) noexcept {
     if (this != &other) {
         this->id = std::move(other.id);
@@ -73,12 +85,15 @@ Mode& Mode::operator=(Mode&& other) noexcept {
     return *this;
 }
 
-// Destructor
+// [OOPS CONCEPT: Unit 1 - Destructor]
 Mode::~Mode() {
     totalModesCount--;
 }
 
-// Fluent Setters utilizing "this" pointer
+// ============================================================================
+// [OOPS CONCEPT: Unit 1 - "this" Pointer Fluent Method Chaining]
+// Returning *this by reference allows: mode.setName("DSA").setColor("#3B82F6");
+// ============================================================================
 Mode& Mode::setId(const std::string& id) {
     this->id = id;
     return *this;
@@ -104,7 +119,11 @@ Mode& Mode::setColor(const std::string& color) {
     return *this;
 }
 
-// Operator Overloading: += for adding tasks
+// ============================================================================
+// [OOPS CONCEPT: Unit 3 - Operator Overloading]
+// ============================================================================
+
+// [Overloading operator+= to append tasks to a mode]
 Mode& Mode::operator+=(std::unique_ptr<Task> task) {
     if (task) {
         this->tasks.push_back(std::move(task));
@@ -112,12 +131,12 @@ Mode& Mode::operator+=(std::unique_ptr<Task> task) {
     return *this;
 }
 
-// Operator Overloading: == for comparing modes by id
+// [Overloading operator== to compare modes by unique ID]
 bool Mode::operator==(const Mode& other) const {
     return this->id == other.id;
 }
 
-// Operator Overloading: [] for accessing tasks
+// [Overloading operator[] for bounds-checked indexed task access]
 const Task& Mode::operator[](size_t index) const {
     if (index >= this->tasks.size()) {
         throw std::out_of_range("Task index out of range in Mode::operator[]");
@@ -125,7 +144,7 @@ const Task& Mode::operator[](size_t index) const {
     return *(this->tasks[index]);
 }
 
-// Launch all tasks polymorphically
+// [OOPS CONCEPT: Unit 2 - Dynamic Polymorphism via vtable dynamic dispatch]
 void Mode::launch() const {
     std::cout << "\n========================================\n";
     std::cout << "Launching Mode: " << this->name << " (" << this->id << ")\n";
@@ -133,7 +152,7 @@ void Mode::launch() const {
     for (size_t i = 0; i < this->tasks.size(); ++i) {
         if (this->tasks[i]) {
             std::cout << "[" << (i + 1) << "/" << this->tasks.size() << "] ";
-            // Dynamic dispatch / Polymorphic call:
+            // Dynamic Binding: calls LinkTask, FolderTask, or AppTask execute()
             this->tasks[i]->execute();
         }
     }
@@ -163,7 +182,7 @@ Mode Mode::fromJson(const JsonValue& j) {
     Mode mode;
     mode.setId(j["id"].asString());
     mode.setName(j["name"].asString());
-    mode.setIcon(j["icon"].asString("📌"));
+    mode.setIcon(j["icon"].asString(""));
     mode.setDescription(j["description"].asString());
     mode.setColor(j["color"].asString("#7B61FF"));
 
@@ -180,9 +199,9 @@ Mode Mode::fromJson(const JsonValue& j) {
     return mode;
 }
 
-// Friend Function: Stream insertion operator
+// [OOPS CONCEPT: Unit 1 & 3 - Friend Function: Stream Insertion (operator<<)]
 std::ostream& operator<<(std::ostream& os, const Mode& mode) {
     os << "Mode: " << mode.name << " [" << mode.id << "] " 
-       << "(Icon: " << mode.icon << ", Tasks: " << mode.tasks.size() << ")";
+       << "(Tasks: " << mode.tasks.size() << ", Color: " << mode.color << ")";
     return os;
 }
