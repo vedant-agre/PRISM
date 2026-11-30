@@ -8,29 +8,88 @@
           "name": "DSA Mode",
           "tasks": [
             {
-              "name": "LeetCode",
-              "target": "https://leetcode.com/problemset/",
+              "name": "YouTube Playlist",
+              "target": "https://www.youtube.com/playlist?list=PLgUwDviBIf0oF6QL8m22w1hIDC1vJ_BHz",
               "type": "link"
             },
             {
-              "args": "C:\\VIT\\SEM3\\CP\\OOPS",
+              "args": "C:\\Code\\C++",
               "name": "VS Code",
+              "target": "code",
+              "type": "app"
+            },
+            {
+              "name": "ChatGPT",
+              "target": "https://chatgpt.com/",
+              "type": "link"
+            },
+            {
+              "name": "Gemini",
+              "target": "https://gemini.google.com/app",
+              "type": "link"
+            }
+          ]
+        },
+        {
+          "color": "#10B981",
+          "description": "",
+          "icon": "",
+          "id": "graphics_design",
+          "name": "Graphics Design",
+          "tasks": [
+            {
+              "name": "Spotify",
+              "target": "spotify.exe",
+              "type": "app"
+            },
+            {
+              "name": "Canva",
+              "target": "https://www.canva.com/",
+              "type": "link"
+            }
+          ]
+        },
+        {
+          "color": "#6B7280",
+          "description": "",
+          "icon": "",
+          "id": "vibe_coding",
+          "name": "Vibe Coding",
+          "tasks": [
+            {
+              "name": "Claude",
+              "target": "https://claude.ai/new",
+              "type": "link"
+            },
+            {
+              "name": "Projects Folder",
+              "target": "\"C:\\Code\\Projects\"",
+              "type": "folder"
+            },
+            {
+              "args": "\"C:\\Code\\Projects\"",
+              "name": "Visual Studio Code",
               "target": "code",
               "type": "app"
             }
           ]
         },
         {
-          "color": "#F59E0B",
-          "description": "Quick checking mode",
+          "color": "#06B6D4",
+          "description": "",
           "icon": "",
-          "id": "checking",
-          "name": "Checking",
+          "id": "oops",
+          "name": "OOPS",
           "tasks": [
             {
-              "name": "Spotify",
-              "target": "spotify.exe",
-              "type": "app"
+              "name": "OOPS",
+              "target": "C:\\VIT\\SEM3\\OOPS",
+              "type": "folder"
+            },
+            {
+              "name": "assignment",
+              "target": "C:\\VIT\\SEM3\\opps assignment",
+              "type": "folder"
             }
           ]
         }
